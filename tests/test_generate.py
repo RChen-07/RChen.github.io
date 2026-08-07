@@ -56,6 +56,38 @@ class GenerateTests(unittest.TestCase):
             self.assertIn("example-post/image/demo.png", body)
             self.assertTrue((output_dir / "example-post" / "image" / "demo.png").exists())
 
+    def test_main_writes_home_posts_fun_and_about_pages(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            posts_dir = tmp_path / "posts"
+            output_dir = tmp_path / "posts-output"
+            posts_dir.mkdir(parents=True)
+            output_dir.mkdir(parents=True)
+            index_file = tmp_path / "index.html"
+            post_path = posts_dir / "Hello World.md"
+            post_path.write_text("# Hello World\n\nHello there.\n", encoding="utf-8")
+
+            original_posts_dir = generate.POSTS_DIR
+            original_output_dir = generate.OUTPUT_DIR
+            original_index_file = generate.INDEX_FILE
+            generate.POSTS_DIR = posts_dir
+            generate.OUTPUT_DIR = output_dir
+            generate.INDEX_FILE = index_file
+            try:
+                generate.main()
+            finally:
+                generate.POSTS_DIR = original_posts_dir
+                generate.OUTPUT_DIR = original_output_dir
+                generate.INDEX_FILE = original_index_file
+
+            self.assertTrue(index_file.exists())
+            self.assertTrue((tmp_path / "posts.html").exists())
+            self.assertTrue((tmp_path / "fun.html").exists())
+            self.assertTrue((tmp_path / "about.html").exists())
+            self.assertIn("posts.html", index_file.read_text(encoding="utf-8"))
+            self.assertIn("fun.html", index_file.read_text(encoding="utf-8"))
+            self.assertIn("about.html", index_file.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

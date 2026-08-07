@@ -181,63 +181,182 @@ def markdown_to_html(markdown: str):
     return "\n".join(html_parts)
 
 
-def build_index(posts):
-    cards = []
-    for post in posts:
-        cards.append(
-            f"<article class='post-card'><h3>{post['title']}</h3><p>{post['date']}</p><a href='posts-output/{post['slug']}.html'>Read more →</a></article>"
-        )
-    card_html = "\n      ".join(cards)
+def build_nav(current_page: str = ""):
+    links = [
+        ("Home", "/index.html"),
+        ("Posts", "/posts.html"),
+        ("Fun", "/fun.html"),
+        ("About Me", "/about.html"),
+    ]
+    link_html = []
+    for label, href in links:
+        active = " class='active'" if current_page.lstrip('/') == href.lstrip('/') else ""
+        link_html.append(f"<a href='{href}'{active}>{label}</a>")
+    return f"<nav class='nav-links'>{''.join(link_html)}</nav>"
+
+
+def build_page(title: str, current_page: str, content_html: str):
     return f"""<!DOCTYPE html>
 <html lang='en'>
 <head>
   <meta charset='UTF-8' />
   <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-  <title>My Blog</title>
-  <link rel='stylesheet' href='style.css' />
+  <title>{title}</title>
+  <link rel='stylesheet' href='/style.css' />
 </head>
 <body>
   <header class='site-header'>
     <div class='container nav-bar'>
-      <a href='index.html' class='brand'>My Blog</a>
-      <nav class='nav-links'><a href='index.html'>Home</a></nav>
+      <a href='/index.html' class='brand'>My Blog</a>
+      {build_nav(current_page)}
     </div>
   </header>
-  <main class='container' style='padding: 2rem 0 4rem;'>
-    <h1>Latest Posts</h1>
-    <div class='post-grid'>
-      {card_html}
-    </div>
-  </main>
+  {content_html}
 </body>
 </html>"""
 
 
 def build_post_page(post, body_html):
+    content_html = f"""<main class='container' style='padding: 2rem 0 4rem;'>
+    <p class='eyebrow'>{post['date']}</p>
+    <h1>{post['title']}</h1>
+    <article class='post-content'>
+      {body_html}
+    </article>
+  </main>"""
     return f"""<!DOCTYPE html>
 <html lang='en'>
 <head>
   <meta charset='UTF-8' />
   <meta name='viewport' content='width=device-width, initial-scale=1.0' />
   <title>{post['title']}</title>
-  <link rel='stylesheet' href='../style.css' />
+  <link rel='stylesheet' href='/style.css' />
 </head>
 <body>
   <header class='site-header'>
     <div class='container nav-bar'>
-      <a href='../index.html' class='brand'>My Blog</a>
-      <nav class='nav-links'><a href='../index.html'>Back Home</a></nav>
+      <a href='/index.html' class='brand'>My Blog</a>
+      {build_nav('')}
     </div>
   </header>
-  <main class='container' style='padding: 2rem 0 4rem;'>
-    <p class='eyebrow'>{post['date']}</p>
-    <h1>{post['title']}</h1>
-    <article class='post-content'>
-      {body_html}
-    </article>
-  </main>
+  {content_html}
 </body>
 </html>"""
+
+
+def build_home_page(posts):
+    cards = []
+    for post in posts[:3]:
+        cards.append(
+            f"<article class='post-card'><h3>{post['title']}</h3><p>{post['date']}</p><a href='posts-output/{post['slug']}.html'>Read more →</a></article>"
+        )
+    card_html = "\n      ".join(cards) if cards else "<p class='hero-text'>No posts yet. Check back soon.</p>"
+    content_html = f"""<main class='container' style='padding: 2rem 0 4rem;'>
+    <section class='hero'>
+      <div class='hero-content'>
+        <p class='eyebrow'>Developer • Writer • Builder</p>
+        <h1>Welcome to my corner of the web</h1>
+        <p class='hero-text'>I write notes, share ideas, and I’m building a home for small experiments, thoughtful posts, and playful mini games.</p>
+        <div class='hero-actions'>
+          <a class='button' href='posts.html'>Browse posts</a>
+          <a class='button secondary' href='fun.html'>See fun projects</a>
+        </div>
+      </div>
+    </section>
+
+    <section class='posts-section'>
+      <div class='section-heading'>
+        <h2>Latest posts</h2>
+        <a class='text-link' href='posts.html'>View all →</a>
+      </div>
+      <div class='post-grid'>
+        {card_html}
+      </div>
+    </section>
+
+    <section class='about-section'>
+      <div class='about-grid'>
+        <div class='about-card'>
+          <h2>What you can expect here</h2>
+          <p>I like turning ideas into tiny projects, documenting what I learn, and making space for things that feel light, useful, or just fun.</p>
+        </div>
+        <div class='about-card'>
+          <h3>Coming soon</h3>
+          <ul>
+            <li>More posts and notes</li>
+            <li>A growing collection of mini games</li>
+            <li>Small experiments and updates</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>"""
+    return build_page("My Blog", "index.html", content_html)
+
+
+def build_posts_page(posts):
+    cards = []
+    for post in posts:
+        cards.append(
+            f"<article class='post-card'><h3>{post['title']}</h3><p>{post['date']}</p><a href='posts-output/{post['slug']}.html'>Read more →</a></article>"
+        )
+    card_html = "\n      ".join(cards) if cards else "<p class='hero-text'>No posts yet.</p>"
+    content_html = f"""<main class='container' style='padding: 2rem 0 4rem;'>
+    <section class='posts-section'>
+      <div class='section-heading'>
+        <h2>All posts</h2>
+        <a class='text-link' href='index.html'>Back home</a>
+      </div>
+      <div class='post-grid'>
+        {card_html}
+      </div>
+    </section>
+  </main>"""
+    return build_page("Posts | My Blog", "posts.html", content_html)
+
+
+def build_fun_page():
+    content_html = """<main class='container' style='padding: 2rem 0 4rem;'>
+    <section class='posts-section'>
+      <div class='section-heading'>
+        <h2>Fun & mini games</h2>
+        <a class='text-link' href='index.html'>Back home</a>
+      </div>
+      <div class='post-grid'>
+        <article class='post-card'>
+          <h3>Mini games coming soon</h3>
+          <p>I want to add small browser games here later, so this page is ready for them.</p>
+        </article>
+        <article class='post-card'>
+          <h3>What I’m planning</h3>
+          <p>Short interactive experiments, playful mechanics, and tiny challenges that are easy to try.</p>
+        </article>
+      </div>
+    </section>
+  </main>"""
+    return build_page("Fun | My Blog", "fun.html", content_html)
+
+
+def build_about_page():
+    content_html = """<main class='container' style='padding: 2rem 0 4rem;'>
+    <section class='about-section'>
+      <div class='about-grid'>
+        <div class='about-card'>
+          <h2>About Me</h2>
+          <p>I’m a curious builder who enjoys writing, tinkering, and making little tools that feel useful or delightful. This site is a place for notes, projects, and a growing collection of playful ideas.</p>
+        </div>
+        <div class='about-card'>
+          <h3>Things I enjoy</h3>
+          <ul>
+            <li>Clear thinking and simple design</li>
+            <li>Small side projects and prototypes</li>
+            <li>Turning ideas into something people can try</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>"""
+    return build_page("About Me | My Blog", "about.html", content_html)
 
 
 def discover_posts(posts_dir: Path):
@@ -318,7 +437,11 @@ def main():
         (OUTPUT_DIR / f"{slug}.html").write_text(build_post_page({"title": title, "date": date, "slug": slug}, body_html), encoding="utf-8")
         posts.append({"title": title, "date": date, "slug": slug})
 
-    INDEX_FILE.write_text(build_index(posts), encoding="utf-8")
+    site_root = INDEX_FILE.parent
+    (site_root / "index.html").write_text(build_home_page(posts), encoding="utf-8")
+    (site_root / "posts.html").write_text(build_posts_page(posts), encoding="utf-8")
+    (site_root / "fun.html").write_text(build_fun_page(), encoding="utf-8")
+    (site_root / "about.html").write_text(build_about_page(), encoding="utf-8")
 
     print(f"Generated {len(posts)} posts")
 
