@@ -181,17 +181,18 @@ def markdown_to_html(markdown: str):
     return "\n".join(html_parts)
 
 
-def build_nav(current_page: str = ""):
+def build_nav(current_page: str = "", base_path: str = "."):
     links = [
-        ("Home", "/index.html"),
-        ("Posts", "/posts.html"),
-        ("Fun", "/fun.html"),
-        ("About Me", "/about.html"),
+        ("Home", "index.html"),
+        ("Posts", "posts.html"),
+        ("Fun", "fun.html"),
+        ("About Me", "about.html"),
     ]
     link_html = []
     for label, href in links:
-        active = " class='active'" if current_page.lstrip('/') == href.lstrip('/') else ""
-        link_html.append(f"<a href='{href}'{active}>{label}</a>")
+        href_with_base = f"{base_path}/{href}" if base_path not in ("", ".") else href
+        active = " class='active'" if current_page == href else ""
+        link_html.append(f"<a href='{href_with_base}'{active}>{label}</a>")
     return f"<nav class='nav-links'>{''.join(link_html)}</nav>"
 
 
@@ -202,13 +203,13 @@ def build_page(title: str, current_page: str, content_html: str):
   <meta charset='UTF-8' />
   <meta name='viewport' content='width=device-width, initial-scale=1.0' />
   <title>{title}</title>
-  <link rel='stylesheet' href='/style.css' />
+  <link rel='stylesheet' href='style.css' />
 </head>
 <body>
   <header class='site-header'>
     <div class='container nav-bar'>
-      <a href='/index.html' class='brand'>My Blog</a>
-      {build_nav(current_page)}
+      <a href='index.html' class='brand'>My Blog</a>
+      {build_nav(current_page, '.')}
     </div>
   </header>
   {content_html}
@@ -230,13 +231,13 @@ def build_post_page(post, body_html):
   <meta charset='UTF-8' />
   <meta name='viewport' content='width=device-width, initial-scale=1.0' />
   <title>{post['title']}</title>
-  <link rel='stylesheet' href='/style.css' />
+  <link rel='stylesheet' href='../style.css' />
 </head>
 <body>
   <header class='site-header'>
     <div class='container nav-bar'>
-      <a href='/index.html' class='brand'>My Blog</a>
-      {build_nav('')}
+      <a href='../index.html' class='brand'>My Blog</a>
+      {build_nav('', '..')}
     </div>
   </header>
   {content_html}
