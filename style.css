@@ -269,6 +269,198 @@ main.container {
   border-radius: 4px;
 }
 
+.post-content pre {
+  background: #2d2d2d;
+  color: #e0e0e0;
+  padding: 1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  border: 1px solid #404040;
+  position: relative;
+  counter-reset: line;
+  font-family: 'Consolas', 'Monaco', monospace;
+  line-height: 1.6;
+}
+
+.post-content pre::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 0.5rem;
+  left: 1rem;
+  font-size: 0.75rem;
+  color: #8a8a8a;
+  background: rgba(45, 45, 45, 0.7);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-family: monospace;
+}
+
+.post-content pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+  display: block;
+  white-space: pre;
+  font-family: inherit;
+  padding-left: 1rem;
+}
+
+.post-content pre code::before {
+  content: counter(line);
+  counter-increment: line;
+  color: #6a9955;
+  display: inline-block;
+  width: 2.5rem;
+  text-align: right;
+  padding-right: 1rem;
+  margin-right: 1rem;
+  user-select: none;
+  opacity: 0.7;
+  border-right: 1px solid #404040;
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: rgba(255, 252, 247, 0.92);
+  border-bottom: 1px solid var(--border);
+}
+
+.post-content {
+  margin-top: 2rem;
+}
+
+.post-content h1,
+.post-content h2,
+.post-content h3 {
+  margin-top: 2rem;
+}
+
+.post-content .language-python .keyword {
+  color: #569cd6;
+}
+
+.post-content .language-python .string {
+  color: #ce9178;
+}
+
+.post-content .language-python .comment {
+  color: #6a9955;
+}
+
+.post-content .language-javascript .keyword {
+  color: #569cd6;
+}
+
+.post-content .language-javascript .string {
+  color: #ce9178;
+}
+
+.post-content .language-javascript .comment {
+  color: #6a9955;
+}
+
+.post-content .language-css .selector {
+  color: #569cd6;
+}
+
+.post-content .language-css .property {
+  color: #9cdcfe;
+}
+
+.post-content .language-css .value {
+  color: #ce9178;
+}
+
+.post-content .language-html .tag {
+  color: #569cd6;
+}
+
+.post-content .language-html .attribute {
+  color: #9cdcfe;
+}
+
+.post-content .language-html .string {
+  color: #ce9178;
+}
+
+.post-content .language-text {
+  color: #e0e0e0;
+}
+
+.post-content .language-python {
+  color: #e0e0e0;
+}
+
+.post-content .language-javascript {
+  color: #e0e0e0;
+}
+
+.post-content .language-css {
+  color: #e0e0e0;
+}
+
+.post-content .language-html {
+  color: #e0e0e0;
+}
+
+.post-content .language-markdown {
+  color: #e0e0e0;
+}
+
+.post-content .language-python .keyword {
+  color: #569cd6;
+}
+
+.post-content .language-python .string {
+  color: #ce9178;
+}
+
+.post-content .language-python .comment {
+  color: #6a9955;
+}
+
+.post-content .language-javascript .keyword {
+  color: #569cd6;
+}
+
+.post-content .language-javascript .string {
+  color: #ce9178;
+}
+
+.post-content .language-javascript .comment {
+  color: #6a9955;
+}
+
+.post-content .language-css .selector {
+  color: #569cd6;
+}
+
+.post-content .language-css .property {
+  color: #9cdcfe;
+}
+
+.post-content .language-css .value {
+  color: #ce9178;
+}
+
+.post-content .language-html .tag {
+  color: #569cd6;
+}
+
+.post-content .language-html .attribute {
+  color: #9cdcfe;
+}
+
+.post-content .language-html .string {
+  color: #ce9178;
+}
+
 .post-content img {
   display: block;
   max-width: 100%;

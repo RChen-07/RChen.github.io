@@ -48,6 +48,7 @@ def markdown_to_html(markdown: str):
     list_stack = []
     in_code_block = False
     code_lang = ""
+    code_block_content = []
 
     def flush_paragraph():
         if paragraph_lines:
@@ -99,17 +100,22 @@ def markdown_to_html(markdown: str):
             close_lists(0)
             if not in_code_block:
                 in_code_block = True
-                code_lang = stripped[3:].strip()
-                html_parts.append(f"<pre><code class=\"language-{code_lang}\">")
+                code_lang = stripped[3:].strip() if stripped[3:].strip() else "text"
+                code_block_content = []
             else:
                 in_code_block = False
-                html_parts.append("</code></pre>")
+                code = "\n".join(code_block_content)
+                if code_lang:
+                    html_parts.append(f"<pre data-lang=\"{code_lang}\"><code class=\"language-{code_lang}\">{html_module.escape(code, quote=False)}</code></pre>")
+                else:
+                    html_parts.append(f"<pre data-lang=\"text\"><code>{html_module.escape(code, quote=False)}</code></pre>")
                 code_lang = ""
+                code_block_content = []
             i += 1
             continue
 
         if in_code_block:
-            html_parts.append(html_module.escape(line, quote=False))
+            code_block_content.append(line)
             i += 1
             continue
 

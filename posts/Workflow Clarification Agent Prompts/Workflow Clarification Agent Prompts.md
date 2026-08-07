@@ -8,7 +8,7 @@
 
 # 問題分類器
 
-```Python
+```Markdown
 Class 1:
 全新的流程設計需求（當前尚未建立基礎流程時）
 Brand new process design requirements (when a basic process has not yet been established)
@@ -1553,7 +1553,7 @@ Excel 匯入功能
 
 # Prompt of LLM7
 
-```Plain Text
+```Markdown
 根據過往交流記錄，向用戶輸出最終流程。第一次運行此節點則照著以下格式運行，在之後再收到用戶的輸入後，若為對流程的疑問則作出相應解答，不用輸出以下格式；若要求更改，則照著用戶的要求修改之前所輸出的最終流程，以及增加“此前修改總結 ✨”的內容，其它沒有被要求修改的部分必須原封不動保留並輸出。
 格式順序為：
    - XXXX流程（標題）
@@ -1672,13 +1672,13 @@ Excel 匯入功能
 
 # Prompt of LLM9
 
-```Plain Text
+```Markdown
 根據用戶的要求或詢問({{#sys.query#}})，作出相應回答
 ```
 
 # Prompt of LLM10
 
-```Plain Text
+```Markdown
 驗證{{#1781671363750.text#}}是否有根據用戶要求或詢問({{#sys.query#}})給出對應的正確回復，如果有所不足則在原有基礎上作出修改後再發送給用戶，不用告訴用戶已驗證。在判定完整或不完整時，如果不完整，必須在思考時額外輸出一欄 [Evidence]，Evidence 必須以結構化清單形式呈現（如缺失槽位列表、原因），避免模糊描述，而這個[Evidence]不用出現在輸出中。
 ```
 
