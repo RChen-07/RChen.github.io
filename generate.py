@@ -25,10 +25,23 @@ def parse_frontmatter(text: str):
 def add_date_if_missing(markdown: str, file_path: str):
     frontmatter, content = parse_frontmatter(markdown)
     if "date" not in frontmatter:
-        # Add current date to frontmatter
+        # Add current date to frontmatter while preserving existing frontmatter
         from datetime import datetime
         current_date = datetime.now().strftime("%Y-%m-%d")
-        new_frontmatter = f"---\ndate: {current_date}\n{frontmatter}\n---\n{content}"
+        
+        # Reconstruct frontmatter with date added, preserving original format
+        frontmatter_lines = []
+        frontmatter_lines.append("---")
+        
+        # Add existing frontmatter fields first
+        for key, value in frontmatter.items():
+            frontmatter_lines.append(f"{key}: {value}")
+        
+        # Add date field
+        frontmatter_lines.append(f"date: {current_date}")
+        frontmatter_lines.append("---")
+        
+        new_frontmatter = "\n".join(frontmatter_lines) + "\n" + content
         return new_frontmatter
     return markdown
 
@@ -38,10 +51,11 @@ def should_add_date(file_path: str):
     output_slug = slugify(Path(file_path).stem)
     output_file = OUTPUT_DIR / f"{output_slug}.html"
     return not output_file.exists()
-    return not output_file.exists()
 
 
 def slugify(text: str):
+    # Remove file extension if present
+    text = Path(text).stem
     text = text.lower().strip()
     text = re.sub(r"[^a-z0-9\s-]", "", text)
     text = re.sub(r"[\s-]+", "-", text)
@@ -450,8 +464,91 @@ def rewrite_assets(markdown: str, source_path: Path, output_slug: str):
     return re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", replace_image, markdown)
 
 
+def cleanup_orphaned_posts():
+    """Delete posts in output directory that no longer exist in source posts directory"""
+    if not OUTPUT_DIR.exists():
+        return
+
+    # Get all slugs from posts directory
+    source_slugs = set()
+    print("Source posts directory contents:")
+    for entry in POSTS_DIR.iterdir():
+        if entry.is_file() and entry.suffix.lower() == ".md":
+            slug = slugify(entry.stem)
+            source_slugs.add(slug)
+            print(f"  - File: {entry.name} -> Slug: {slug}")
+        elif entry.is_dir():
+            markdown_files = list(entry.glob("*.md"))
+            if markdown_files:
+                slug = slugify(entry.name)
+                source_slugs.add(slug)
+                print(f"  - Directory: {entry.name} -> Slug: {slug}")
+
+    # Get all slugs from output directory (both HTML files and directories)
+    output_slugs = set()
+    print("\nOutput directory contents:")
+    for entry in OUTPUT_DIR.iterdir():
+        if entry.is_file() and entry.suffix.lower() == ".html":
+            slug = slugify(entry.stem)
+            output_slugs.add(slug)
+            print(f"  - File: {entry.name} -> Slug: {slug}")
+        elif entry.is_dir():
+            slug = slugify(entry.name)
+            output_slugs.add(slug)
+            print(f"  - Directory: {entry.name} -> Slug: {slug}")
+
+    # Find orphaned slugs (in output but not in source)
+    orphaned_slugs = output_slugs - source_slugs
+    print(f"\nSource slugs: {sorted(source_slugs)}")
+    print(f"Output slugs: {sorted(output_slugs)}")
+    print(f"Orphaned slugs: {sorted(orphaned_slugs)}")
+
+    if orphaned_slugs:
+        print(f"\nCleaning up {len(orphaned_slugs)} orphaned posts...")
+        for slug in orphaned_slugs:
+            # Try both with and without .html extension
+            orphaned_path = OUTPUT_DIR / slug
+            orphaned_path_with_html = OUTPUT_DIR / f"{slug}.html"
+            
+            print(f"  - Checking: {orphaned_path} (exists: {orphaned_path.exists()}, is_file: {orphaned_path.is_file()}, is_dir: {orphaned_path.is_dir()})")
+            print(f"  - Checking: {orphaned_path_with_html} (exists: {orphaned_path_with_html.exists()}, is_file: {orphaned_path_with_html.is_file()}, is_dir: {orphaned_path_with_html.is_dir()})")
+            
+            if orphaned_path_with_html.exists() and orphaned_path_with_html.is_file():
+                try:
+                    orphaned_path_with_html.unlink()
+                    print(f"  - Deleted file: {orphaned_path_with_html.name}")
+                except Exception as e:
+                    print(f"  - ERROR deleting file {orphaned_path_with_html.name}: {e}")
+            elif orphaned_path.exists() and orphaned_path.is_file():
+                try:
+                    orphaned_path.unlink()
+                    print(f"  - Deleted file: {orphaned_path.name}")
+                except Exception as e:
+                    print(f"  - ERROR deleting file {orphaned_path.name}: {e}")
+            elif orphaned_path_with_html.exists() and orphaned_path_with_html.is_dir():
+                try:
+                    shutil.rmtree(orphaned_path_with_html)
+                    print(f"  - Deleted directory: {orphaned_path_with_html.name}")
+                except Exception as e:
+                    print(f"  - ERROR deleting directory {orphaned_path_with_html.name}: {e}")
+            elif orphaned_path.exists() and orphaned_path.is_dir():
+                try:
+                    shutil.rmtree(orphaned_path)
+                    print(f"  - Deleted directory: {orphaned_path.name}")
+                except Exception as e:
+                    print(f"  - ERROR deleting directory {orphaned_path.name}: {e}")
+        print("Cleanup complete.")
+    else:
+        print("No orphaned posts to clean up.")
+        
+    return orphaned_slugs  # Return the orphaned slugs for potential debugging or logging
+
 def main():
     OUTPUT_DIR.mkdir(exist_ok=True)
+    
+    # Clean up orphaned posts first
+    cleanup_orphaned_posts()
+    
     posts = []
 
     for source_path, source_name in discover_posts(POSTS_DIR):
@@ -460,8 +557,8 @@ def main():
         title = frontmatter.get("title", source_name.replace("-", " ").replace("_", " ").title())
         date = frontmatter.get("date", "")
         
-        # Add date if missing and it's the first time generating
-        if not date and should_add_date(source_path):
+        # Add date if missing (always add if missing, not just first time)
+        if not date:
             markdown_content = add_date_if_missing(markdown_content, source_path)
             frontmatter, body = parse_frontmatter(markdown_content)
             date = frontmatter.get("date", "")
