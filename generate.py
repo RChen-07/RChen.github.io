@@ -1,0 +1,327 @@
+import html as html_module
+import re
+import shutil
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+POSTS_DIR = ROOT / "posts"
+OUTPUT_DIR = ROOT / "posts-output"
+INDEX_FILE = ROOT / "index.html"
+
+
+def parse_frontmatter(text: str):
+    if not text.startswith("---\n"):
+        return {}, text
+    parts = text.split("\n---\n", 1)
+    if len(parts) != 2:
+        return {}, text
+    frontmatter = {}
+    for line in parts[0].splitlines()[1:]:
+        if ":" in line:
+            key, value = line.split(":", 1)
+            frontmatter[key.strip()] = value.strip()
+    return frontmatter, parts[1]
+
+
+def slugify(text: str):
+    text = text.lower().strip()
+    text = re.sub(r"[^a-z0-9\s-]", "", text)
+    text = re.sub(r"[\s-]+", "-", text)
+    return text.strip("-")
+
+
+def render_inline(text: str):
+    text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", r'<img src="\2" alt="\1" />', text)
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
+    text = re.sub(r"(?<![\"'=])(https?://[^\s<>()]+)", r'<a href="\1">\1</a>', text)
+    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    text = re.sub(r"\*\*(.*?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"\*(.*?)\*", r"<em>\1</em>", text)
+    return text
+
+
+def markdown_to_html(markdown: str):
+    normalized = markdown.replace("\r\n", "\n").strip()
+    lines = normalized.split("\n")
+    html_parts = []
+    paragraph_lines = []
+    list_stack = []
+    in_code_block = False
+    code_lang = ""
+
+    def flush_paragraph():
+        if paragraph_lines:
+            paragraph = " ".join(paragraph_lines).strip()
+            if paragraph:
+                html_parts.append(f"<p>{render_inline(paragraph)}</p>")
+            paragraph_lines.clear()
+
+    def close_current_item():
+        if list_stack and list_stack[-1]["item_open"]:
+            html_parts.append("</li>")
+            list_stack[-1]["item_open"] = False
+
+    def close_lists(level: int = 0):
+        close_current_item()
+        while len(list_stack) > level:
+            html_parts.append("</ul>")
+            list_stack.pop()
+
+    def open_list(level: int):
+        while len(list_stack) < level:
+            html_parts.append("<ul>")
+            list_stack.append({"item_open": False})
+
+    def set_list_level(level: int):
+        if len(list_stack) < level:
+            open_list(level)
+        elif len(list_stack) > level:
+            close_lists(level)
+
+    def heading_tag(level: int, text: str):
+        return f'<h{level}>{render_inline(text)}</h{level}>'
+
+    def next_non_empty(idx: int):
+        j = idx + 1
+        while j < len(lines):
+            if lines[j].strip():
+                return lines[j]
+            j += 1
+        return None
+
+    i = 0
+    while i < len(lines):
+        line = lines[i].rstrip()
+        stripped = line.strip()
+
+        if stripped.startswith("```"):
+            flush_paragraph()
+            close_lists(0)
+            if not in_code_block:
+                in_code_block = True
+                code_lang = stripped[3:].strip()
+                html_parts.append(f"<pre><code class=\"language-{code_lang}\">")
+            else:
+                in_code_block = False
+                html_parts.append("</code></pre>")
+                code_lang = ""
+            i += 1
+            continue
+
+        if in_code_block:
+            html_parts.append(html_module.escape(line, quote=False))
+            i += 1
+            continue
+
+        if not stripped:
+            flush_paragraph()
+            next_line = next_non_empty(i)
+            if not next_line or not re.match(r"^\s*-\s+", next_line):
+                close_lists(0)
+            i += 1
+            continue
+
+        if stripped.startswith(">"):
+            flush_paragraph()
+            close_lists(0)
+            html_parts.append(f"<blockquote>{render_inline(stripped[1:].strip())}</blockquote>")
+            i += 1
+            continue
+
+        if stripped.startswith("### "):
+            flush_paragraph()
+            close_lists(0)
+            html_parts.append(heading_tag(3, stripped[4:].strip()))
+            i += 1
+            continue
+
+        if stripped.startswith("## "):
+            flush_paragraph()
+            close_lists(0)
+            html_parts.append(heading_tag(2, stripped[3:].strip()))
+            i += 1
+            continue
+
+        if stripped.startswith("# "):
+            flush_paragraph()
+            close_lists(0)
+            html_parts.append(heading_tag(1, stripped[2:].strip()))
+            i += 1
+            continue
+
+        list_match = re.match(r"^(\s*)-\s+(.*)$", line)
+        if list_match:
+            flush_paragraph()
+            indent = len(list_match.group(1))
+            level = indent // 4 + 1
+            next_line = next_non_empty(i)
+            has_child = False
+            if next_line:
+                next_match = re.match(r"^(\s*)-\s+", next_line)
+                if next_match and len(next_match.group(1)) > indent:
+                    has_child = True
+
+            if len(list_stack) == level:
+                close_current_item()
+            set_list_level(level)
+
+            if has_child:
+                html_parts.append(f"<li>{render_inline(list_match.group(2).strip())}")
+                list_stack[-1]["item_open"] = True
+            else:
+                html_parts.append(f"<li>{render_inline(list_match.group(2).strip())}</li>")
+            i += 1
+            continue
+
+        paragraph_lines.append(stripped)
+        i += 1
+
+    flush_paragraph()
+    close_lists(0)
+    return "\n".join(html_parts)
+
+
+def build_index(posts):
+    cards = []
+    for post in posts:
+        cards.append(
+            f"<article class='post-card'><h3>{post['title']}</h3><p>{post['date']}</p><a href='posts-output/{post['slug']}.html'>Read more →</a></article>"
+        )
+    card_html = "\n      ".join(cards)
+    return f"""<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+  <title>My Blog</title>
+  <link rel='stylesheet' href='style.css' />
+</head>
+<body>
+  <header class='site-header'>
+    <div class='container nav-bar'>
+      <a href='index.html' class='brand'>My Blog</a>
+      <nav class='nav-links'><a href='index.html'>Home</a></nav>
+    </div>
+  </header>
+  <main class='container' style='padding: 2rem 0 4rem;'>
+    <h1>Latest Posts</h1>
+    <div class='post-grid'>
+      {card_html}
+    </div>
+  </main>
+</body>
+</html>"""
+
+
+def build_post_page(post, body_html):
+    return f"""<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+  <title>{post['title']}</title>
+  <link rel='stylesheet' href='../style.css' />
+</head>
+<body>
+  <header class='site-header'>
+    <div class='container nav-bar'>
+      <a href='../index.html' class='brand'>My Blog</a>
+      <nav class='nav-links'><a href='../index.html'>Back Home</a></nav>
+    </div>
+  </header>
+  <main class='container' style='padding: 2rem 0 4rem;'>
+    <p class='eyebrow'>{post['date']}</p>
+    <h1>{post['title']}</h1>
+    <article class='post-content'>
+      {body_html}
+    </article>
+  </main>
+</body>
+</html>"""
+
+
+def discover_posts(posts_dir: Path):
+    discovered = []
+    for entry in sorted(posts_dir.iterdir()):
+        if entry.is_file() and entry.suffix.lower() == ".md":
+            discovered.append((entry, entry.stem))
+        elif entry.is_dir():
+            markdown_files = sorted(entry.glob("*.md"))
+            if markdown_files:
+                discovered.append((markdown_files[0], entry.name))
+    return discovered
+
+
+def rewrite_assets(markdown: str, source_path: Path, output_slug: str):
+    output_dir = OUTPUT_DIR / output_slug
+    output_dir.mkdir(parents=True, exist_ok=True)
+    source_dir = source_path.parent
+
+    def replace_image(match):
+        alt_text = match.group(1)
+        raw_target = match.group(2).strip()
+
+        if not raw_target or raw_target.startswith(("http://", "https://", "data:", "mailto:", "#")) or raw_target.startswith("/"):
+            return match.group(0)
+
+        target_path = raw_target.split("#", 1)[0].split("?", 1)[0]
+        if not target_path:
+            return match.group(0)
+
+        candidate_paths = []
+        normalized_target = Path(target_path)
+        for base in [source_dir, source_dir.parent]:
+            candidate_paths.append((base / normalized_target).resolve())
+
+        if normalized_target.name:
+            for match in source_dir.rglob(normalized_target.name):
+                if match.is_file():
+                    candidate_paths.append(match.resolve())
+
+        seen = set()
+        source_file = None
+        for candidate in candidate_paths:
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            if candidate.exists() and candidate.is_file():
+                source_file = candidate
+                break
+
+        if source_file is None:
+            return match.group(0)
+
+        try:
+            relative_target = source_file.relative_to(source_dir)
+        except ValueError:
+            relative_target = Path(source_file.name)
+
+        destination = output_dir / relative_target
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_file, destination)
+        return f"![{alt_text}]({output_slug}/{relative_target.as_posix()})"
+
+    return re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", replace_image, markdown)
+
+
+def main():
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    posts = []
+
+    for source_path, source_name in discover_posts(POSTS_DIR):
+        frontmatter, body = parse_frontmatter(source_path.read_text(encoding="utf-8"))
+        title = frontmatter.get("title", source_name.replace("-", " ").replace("_", " ").title())
+        date = frontmatter.get("date", "")
+        slug = slugify(source_name)
+        body_markdown = rewrite_assets(body.strip(), source_path, slug)
+        body_html = markdown_to_html(body_markdown)
+        (OUTPUT_DIR / f"{slug}.html").write_text(build_post_page({"title": title, "date": date, "slug": slug}, body_html), encoding="utf-8")
+        posts.append({"title": title, "date": date, "slug": slug})
+
+    INDEX_FILE.write_text(build_index(posts), encoding="utf-8")
+
+    print(f"Generated {len(posts)} posts")
+
+
+if __name__ == "__main__":
+    main()

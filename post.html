@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Post</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="index.html" class="brand">My Blog</a>
+      <nav class="nav-links"><a href="index.html">Back Home</a></nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 2rem 0 4rem;">
+    <div id="post-content">Loading...</div>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('slug');
+    const container = document.getElementById('post-content');
+
+    if (!slug) {
+      container.innerHTML = '<p>No article selected.</p>';
+    } else {
+      fetch(`posts/${slug}.md`)
+        .then(response => {
+          if (!response.ok) throw new Error('Not found');
+          return response.text();
+        })
+        .then(markdown => {
+          const content = markdown
+            .replace(/^---\s*[\s\S]*?---\s*/m, '')
+            .trim();
+
+          const lines = content.split('\n');
+          let html = '';
+          let inList = false;
+
+          for (const line of lines) {
+            if (/^###\s+/.test(line)) {
+              if (inList) {
+                html += '</ul>';
+                inList = false;
+              }
+              html += `<h3>${line.replace(/^###\s+/, '')}</h3>`;
+            } else if (/^##\s+/.test(line)) {
+              if (inList) {
+                html += '</ul>';
+                inList = false;
+              }
+              html += `<h2>${line.replace(/^##\s+/, '')}</h2>`;
+            } else if (/^#\s+/.test(line)) {
+              if (inList) {
+                html += '</ul>';
+                inList = false;
+              }
+              html += `<h1>${line.replace(/^#\s+/, '')}</h1>`;
+            } else if (/^-\s+/.test(line)) {
+              if (!inList) {
+                html += '<ul>';
+                inList = true;
+              }
+              html += `<li>${line.replace(/^-\s+/, '')}</li>`;
+            } else {
+              if (inList) {
+                html += '</ul>';
+                inList = false;
+              }
+              if (line.trim()) {
+                html += `<p>${line}</p>`;
+              }
+            }
+          }
+
+          if (inList) html += '</ul>';
+          container.innerHTML = `<article class="post-content">${html}</article>`;
+        })
+        .catch(() => {
+          container.innerHTML = '<p>Article not found.</p>';
+        });
+    }
+  </script>
+</body>
+</html>
