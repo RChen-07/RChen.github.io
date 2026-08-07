@@ -18,16 +18,16 @@
     <h1>Workflow Clarification Agent Design Note</h1>
     <article class='post-content'>
       <h1>Background</h1>
-<h2>A. Project Goal</h2>
+    <h2>A. Project Goal</h2>
 <p>Build an agent that can discover and clarify to help users to iteratively refine an incomplete workflow description into a sufficiently complete natural language specification before workflow generation.</p>
-<h2>B. Problem Statement</h2>
+    <h2>B. Problem Statement</h2>
 <ul>
 <li>User inputs are often incomplete.</li>
 <li>LLM cannot reliably generate workflows from ambiguous requirements.</li>
 <li>Missing information should be identified before generation.</li>
 </ul>
 <h1>Problem Definition</h1>
-<h2>A. Scope</h2>
+    <h2>A. Scope</h2>
 <p>✅ Workflow Clarification</p>
 <p>✅ Workflow Discovery</p>
 <p>❌ Workflow Implementation</p>
@@ -41,73 +41,73 @@
 <p><img src="workflow-clarification-agent-design-note/image/1280X1280.PNG" alt="Workflow structure diagram" /></p>
 <p><img src="workflow-clarification-agent-design-note/image/搜狗截图20260807100255.png" alt="Clarification agent flow" /></p>
 <h1>Key Design Decisions</h1>
-<h2>A. Clarification-first</h2>
-<h3><strong>Why not discovery?</strong></h3>
+    <h2>A. Clarification-first</h2>
+        <h3><strong>Why not discovery?</strong></h3>
 <ul>
 <li>Most companies already have their own workflow requirements</li>
 <li>Discovery mode jumps straight into generating workflows, but when user input is vague, this leads to misclassification or irrelevant expansions. It risks producing incomplete or misleading workflows.</li>
 </ul>
-<h3><strong>Why not workflow design?</strong></h3>
+        <h3><strong>Why not workflow design?</strong></h3>
 <ul>
 <li>Workflow Design assumes the user has already provided sufficient context.</li>
 <li>Users often give fragmented or ambiguous descriptions.</li>
 <li>Starting design without clarification leaves gaps in roles, boundaries, or exceptions.</li>
 </ul>
-<h3><strong>Final conclusion</strong></h3>
+        <h3><strong>Final conclusion</strong></h3>
 <ul>
 <li>Clarification-first ensures the system collects the minimum task boundary (roles, domain, triggers) before moving forward.</li>
 <li>Guarantees that subsequent Discovery or Design steps are grounded and efficient.</li>
 </ul>
-<h2>B. Completeness Verification</h2>
-<h3><strong>How is completeness judged?</strong></h3>
+    <h2>B. Completeness Verification</h2>
+        <h3><strong>How is completeness judged?</strong></h3>
 <ul>
 <li>Completeness is assessed through three layers:
 <ul>
-<li>role perspective (covering core responsibilities)</li>
-<li>structural completeness (closed-loop flow)</li>
-<li>clarity (avoiding vague terms).</li>
+    <li>role perspective (covering core responsibilities)</li>
+    <li>structural completeness (closed-loop flow)</li>
+    <li>clarity (avoiding vague terms).</li>
 </ul>
 <li>A dual mechanism is used:
 <ul>
-<li>Checklist (binary slot coverage)</li>
-<li>Rubric (0–5 scoring)</li>
+    <li>Checklist (binary slot coverage)</li>
+    <li>Rubric (0–5 scoring)</li>
 </ul>
 </ul>
-<h3><strong>Why this method?</strong></h3>
+        <h3><strong>Why this method?</strong></h3>
 <ul>
 <li>The Checklist ensures no essential elements are missing</li>
 <li>Rubric provides a graded quality measure</li>
 <li>Together, they allow the system to decide when a workflow is “Scope Enough” (≥4 points).</li>
 </ul>
-<h3><strong>Limitations</strong></h3>
+        <h3><strong>Limitations</strong></h3>
 <ul>
 <li>Rubric scoring depends on semantic interpretation, which can be subjective</li>
 <li>The Checklist covers only general slots and may miss domain-specific needs</li>
 <li>Complex industries may require additional human oversight or tailored metrics</li>
 </ul>
-<h2>C. Scope Management</h2>
-<h3><strong>Why not infinite clarification?</strong></h3>
+    <h2>C. Scope Management</h2>
+        <h3><strong>Why not infinite clarification?</strong></h3>
 <ul>
 <li>Endless questioning leads to:
 <ul>
-<li>user fatigue</li>
-<li>wasted tokens</li>
-<li>potential dead loops</li>
+    <li>user fatigue</li>
+    <li>wasted tokens</li>
+    <li>potential dead loops</li>
 </ul>
 <li>It undermines efficiency and usability.</li>
 </li>
 </ul>
-<h3><strong>How is scope controlled now?</strong></h3>
+        <h3><strong>How is scope controlled now?</strong></h3>
 <ul>
 <li>Scope is managed through:
 <ul>
-<li>Scope Enough thresholds (Rubric ≥4)</li>
-<li>User confirmation</li>
-<li>Unrestricted main process & restricted less important processes (basic tasks are limited to 5 or fewer, while more advanced tasks are limited to 10 or fewer)</li>
+    <li>Scope Enough thresholds (Rubric ≥4)</li>
+    <li>User confirmation</li>
+    <li>Unrestricted main process & restricted less important processes (basic tasks are limited to 5 or fewer, while more advanced tasks are limited to 10 or fewer)</li>
 </ul>
 </ul>
-<h2>D. Output Format</h2>
-<h3><strong>Why natural language (NL)?</strong></h3>
+    <h2>D. Output Format</h2>
+        <h3><strong>Why natural language (NL)?</strong></h3>
 <ul>
 <li>Intuitive</li>
 <li>Easy to read</li>
@@ -115,18 +115,18 @@
 <li>Reduce cognitive load compared to technical schemas</li>
 <li>making workflows accessible for non-technical stakeholders</li>
 </ul>
-<h3><strong>Why is Mermaid auxiliary?</strong></h3>
+        <h3><strong>Why is Mermaid auxiliary?</strong></h3>
 <ul>
 <li>Mermaid diagrams can:
 <ul>
-<li>provide structural visualization</li>
-<li>help engineers validate closed loops or state transitions</li>
-<li>serve as a secondary tool for verification and technical translation</li>
+    <li>provide structural visualization</li>
+    <li>help engineers validate closed loops or state transitions</li>
+    <li>serve as a secondary tool for verification and technical translation</li>
 </ul>
 <li>However, they are not the primary output because they are less user-friendly.</li>
 </li>
 </ul>
-<h3>Why are boundary cases included?</h3>
+        <h3>Why are boundary cases included?</h3>
 <ul>
 <li><strong>Ensure robustness</strong>: Boundary cases (business failure and technical exception) make workflows resilient by anticipating what can go wrong and defining clear fallback paths.</li>
 <li><strong>Prevent ambiguity</strong>: Explicitly listing failure scenarios avoids vague assumptions and ensures users know exactly how exceptions are handled.</li>
@@ -148,7 +148,7 @@
 <li>Level 2 - future direction/改进意见</li>
 </ul>
 <h1>Findings</h1>
-<h2>A. What works well</h2>
+    <h2>A. What works well</h2>
 <ul>
 <li><strong>Clarification improves workflow quality</strong>: Clarification ensures that vague or incomplete user inputs are refined into actionable requirements, reducing misclassification and errors.</li>
 <li><strong>LLM can identify missing slots</strong>: The verification layer (Checklist + Rubric) helps the model detect gaps such as missing boundary cases or incomplete role responsibilities.</li>
@@ -156,7 +156,7 @@
 <li><strong>Boundary case handling strengthens robustness</strong>: Explicit inclusion of business failure and technical exception paths ensures workflows are resilient and realistic.</li>
 <li><strong>Scope control mechanisms prevent overload</strong>: Scope Enough thresholds and limited number of secondary processes help avoid infinite clarification loops and keep user interaction efficient.</li>
 </ul>
-<h2>B. Current Limitations</h2>
+    <h2>B. Current Limitations</h2>
 <ul>
 <li><strong>Completeness definition is still heuristic</strong>: The current Checklist + Rubric approach relies on generalized slots and subjective scoring, which may not fully capture domain-specific completeness.</li>
 <li><strong>Scope explosion remains a risk</strong>: In complex workflows, secondary processes or external scenarios can expand uncontrollably if not carefully pruned.</li>
@@ -165,25 +165,25 @@
 <li><strong>Assumption handling may reduce transparency</strong>: When auto-filling defaults after clarification limits, users may not fully understand which parts were inferred versus explicitly provided.</li>
 </ul>
 <h1>Future Work</h1>
-<h2>A. Completeness Definition</h2>
+    <h2>A. Completeness Definition</h2>
 <ul>
 <li>Develop a more formalized and domain-specific definition of completeness beyond heuristic checklists.</li>
 <li>Introduce quantitative metrics (e.g. coverage ratios, risk-weighted scoring) to reduce subjectivity.</li>
 <li>Build industry-specific completeness libraries (finance, healthcare, education) to ensure workflows meet regulatory and operational standards.</li>
 </ul>
-<h2>B. Better Verification</h2>
+    <h2>B. Better Verification</h2>
 <ul>
 <li>Enhance multi-layer verification by combining automated checks with domain ontologies.</li>
 <li>Integrate cross-model validation (multiple LLMs verifying each other) to reduce bias.</li>
 <li>Provide transparent evidence outputs for users, showing exactly which slots or boundary cases were missing.</li>
 </ul>
-<h2>C. Scope-aware Clarification</h2>
+    <h2>C. Scope-aware Clarification</h2>
 <ul>
 <li>Implement adaptive clarification depth: dynamically adjust the number of clarification turns based on user expertise and domain complexity.</li>
 <li>Introduce prioritization of clarification questions (critical vs optional) to minimize user fatigue.</li>
 <li>Explore reinforcement learning to optimize clarification strategies over time.</li>
 </ul>
-<h2>D. Benchmark</h2>
+    <h2>D. Benchmark</h2>
 <ul>
 <li>Establish standardized benchmarks for workflow generation quality, including completeness, clarity, and scope control.</li>
 <li>Compare across models and versions to track improvements.</li>

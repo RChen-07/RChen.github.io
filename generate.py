@@ -22,6 +22,24 @@ def parse_frontmatter(text: str):
             frontmatter[key.strip()] = value.strip()
     return frontmatter, parts[1]
 
+def add_date_if_missing(markdown: str, file_path: str):
+    frontmatter, content = parse_frontmatter(markdown)
+    if "date" not in frontmatter:
+        # Add current date to frontmatter
+        from datetime import datetime
+        current_date = datetime.now().strftime("%Y-%m-%d")
+        new_frontmatter = f"---\ndate: {current_date}\n{frontmatter}\n---\n{content}"
+        return new_frontmatter
+    return markdown
+
+def should_add_date(file_path: str):
+    # Check if this is the first time generating the file
+    # For simplicity, we'll check if the file exists in posts-output
+    output_slug = slugify(Path(file_path).stem)
+    output_file = OUTPUT_DIR / f"{output_slug}.html"
+    return not output_file.exists()
+    return not output_file.exists()
+
 
 def slugify(text: str):
     text = text.lower().strip()
@@ -79,8 +97,8 @@ def markdown_to_html(markdown: str):
         elif len(list_stack) > level:
             close_lists(level)
 
-    def heading_tag(level: int, text: str):
-        return f'<h{level}>{render_inline(text)}</h{level}>'
+    def heading_tag(level: int, text: str, indent: str = ""):
+        return f'{indent}<h{level}>{render_inline(text)}</h{level}>'
 
     def next_non_empty(idx: int):
         j = idx + 1
@@ -92,7 +110,7 @@ def markdown_to_html(markdown: str):
 
     i = 0
     while i < len(lines):
-        line = lines[i].rstrip()
+        line = lines[i]
         stripped = line.strip()
 
         if stripped.startswith("```"):
@@ -137,14 +155,16 @@ def markdown_to_html(markdown: str):
         if stripped.startswith("### "):
             flush_paragraph()
             close_lists(0)
-            html_parts.append(heading_tag(3, stripped[4:].strip()))
+            indent = "    " * 2  # 8 spaces for ### headings
+            html_parts.append(heading_tag(3, stripped[4:].strip(), indent))
             i += 1
             continue
 
         if stripped.startswith("## "):
             flush_paragraph()
             close_lists(0)
-            html_parts.append(heading_tag(2, stripped[3:].strip()))
+            indent = "    "  # 4 spaces for ## headings
+            html_parts.append(heading_tag(2, stripped[3:].strip(), indent))
             i += 1
             continue
 
@@ -158,13 +178,13 @@ def markdown_to_html(markdown: str):
         list_match = re.match(r"^(\s*)-\s+(.*)$", line)
         if list_match:
             flush_paragraph()
-            indent = len(list_match.group(1))
-            level = indent // 4 + 1
+            indent = list_match.group(1)
+            level = indent.count("    ") + 1  # Each level is 4 spaces
             next_line = next_non_empty(i)
             has_child = False
             if next_line:
                 next_match = re.match(r"^(\s*)-\s+", next_line)
-                if next_match and len(next_match.group(1)) > indent:
+                if next_match and len(next_match.group(1)) > len(indent):
                     has_child = True
 
             if len(list_stack) == level:
@@ -172,10 +192,10 @@ def markdown_to_html(markdown: str):
             set_list_level(level)
 
             if has_child:
-                html_parts.append(f"<li>{render_inline(list_match.group(2).strip())}")
+                html_parts.append(f"{indent}<li>{render_inline(list_match.group(2).strip())}")
                 list_stack[-1]["item_open"] = True
             else:
-                html_parts.append(f"<li>{render_inline(list_match.group(2).strip())}</li>")
+                html_parts.append(f"{indent}<li>{render_inline(list_match.group(2).strip())}</li>")
             i += 1
             continue
 
@@ -435,9 +455,17 @@ def main():
     posts = []
 
     for source_path, source_name in discover_posts(POSTS_DIR):
-        frontmatter, body = parse_frontmatter(source_path.read_text(encoding="utf-8"))
+        markdown_content = source_path.read_text(encoding="utf-8")
+        frontmatter, body = parse_frontmatter(markdown_content)
         title = frontmatter.get("title", source_name.replace("-", " ").replace("_", " ").title())
         date = frontmatter.get("date", "")
+        
+        # Add date if missing and it's the first time generating
+        if not date and should_add_date(source_path):
+            markdown_content = add_date_if_missing(markdown_content, source_path)
+            frontmatter, body = parse_frontmatter(markdown_content)
+            date = frontmatter.get("date", "")
+        
         slug = slugify(source_name)
         body_markdown = rewrite_assets(body.strip(), source_path, slug)
         body_html = markdown_to_html(body_markdown)
