@@ -72,6 +72,20 @@ def render_inline(text: str):
     return text
 
 
+def parse_table_row(line: str):
+    row = line.strip()
+    if row.startswith("|"):
+        row = row[1:]
+    if row.endswith("|"):
+        row = row[:-1]
+    return [cell.strip() for cell in row.split("|")]
+
+
+def is_table_separator(line: str):
+    cells = parse_table_row(line)
+    return bool(cells) and all(re.match(r"^:?-{3,}:?$", cell) for cell in cells)
+
+
 def markdown_to_html(markdown: str):
     normalized = markdown.replace("\r\n", "\n").strip()
     lines = normalized.split("\n")
@@ -164,6 +178,33 @@ def markdown_to_html(markdown: str):
             close_lists(0)
             html_parts.append(f"<blockquote>{render_inline(stripped[1:].strip())}</blockquote>")
             i += 1
+            continue
+
+        if "|" in stripped and i + 1 < len(lines) and is_table_separator(lines[i + 1]):
+            flush_paragraph()
+            close_lists(0)
+            headers = parse_table_row(line)
+            alignments = parse_table_row(lines[i + 1])
+            column_count = len(headers)
+            table_parts = ["<div class='table-wrap'><table>", "<thead><tr>"]
+            for index, header in enumerate(headers):
+                alignment = alignments[index] if index < len(alignments) else ""
+                align = "center" if alignment.startswith(":") and alignment.endswith(":") else "left" if alignment.startswith(":") or not alignment.endswith(":") else "right"
+                table_parts.append(f"<th style='text-align: {align};'>{render_inline(header)}</th>")
+            table_parts.append("</tr></thead><tbody>")
+            i += 2
+            while i < len(lines) and lines[i].strip() and "|" in lines[i]:
+                cells = parse_table_row(lines[i])
+                table_parts.append("<tr>")
+                for index in range(column_count):
+                    cell = cells[index] if index < len(cells) else ""
+                    alignment = alignments[index] if index < len(alignments) else ""
+                    align = "center" if alignment.startswith(":") and alignment.endswith(":") else "left" if alignment.startswith(":") or not alignment.endswith(":") else "right"
+                    table_parts.append(f"<td style='text-align: {align};'>{render_inline(cell)}</td>")
+                table_parts.append("</tr>")
+                i += 1
+            table_parts.extend(["</tbody></table></div>"])
+            html_parts.append("".join(table_parts))
             continue
 
         if stripped.startswith("### "):

@@ -29,6 +29,17 @@ class GenerateTests(unittest.TestCase):
 
         self.assertIn('<a href="https://example.com">https://example.com</a>', html)
 
+    def test_markdown_to_html_renders_tables(self):
+        markdown = "| Metric | Before | After |\n|:---|---:|:---:|\n| Tasks | 0/3 | 3/3 |\n"
+
+        html = generate.markdown_to_html(markdown)
+
+        self.assertIn("<div class='table-wrap'><table>", html)
+        self.assertIn("<thead><tr><th style='text-align: left;'>Metric</th>", html)
+        self.assertIn("<th style='text-align: right;'>Before</th>", html)
+        self.assertIn("<th style='text-align: center;'>After</th>", html)
+        self.assertIn("<td style='text-align: right;'>0/3</td>", html)
+
     def test_rewrite_assets_handles_folder_posts_with_images(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir)

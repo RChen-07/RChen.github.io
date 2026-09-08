@@ -341,6 +341,42 @@ main.container {
   margin-top: 2rem;
 }
 
+.post-content .table-wrap {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 252, 247, 0.72);
+}
+
+.post-content table {
+  width: 100%;
+  min-width: 30rem;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.post-content th,
+.post-content td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.post-content th {
+  color: var(--ink);
+  background: rgba(224, 151, 93, 0.14);
+  font-weight: 700;
+}
+
+.post-content tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.post-content tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.42);
+}
+
 .post-content .language-python .keyword {
   color: #569cd6;
 }
