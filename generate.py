@@ -151,6 +151,9 @@ GAMEPAD = """<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke=
     <path d="M7.5 5.5h9c3 0 4.1 2.5 4.8 6.5l.7 4.4c.6 3.9-2.6 4.1-4.1 2.4L15.5 16h-7l-2.4 2.8C4.6 20.5 1.4 20.3 2 16.4l.7-4.4c.7-4 1.8-6.5 4.8-6.5Z"/>
     <path d="M6 11h4m-2-2v4m7-1h.1m2.4-2h.1"/></svg>"""
 
+UNDERLINE = """<svg viewBox="0 0 220 16" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="currentColor" d="M1 12Q75 -5 204 4Q232 8 207 10Q110 7 14 16Q0 16 1 12"/></svg>"""
+
 
 def build_page(title, current_page, content_html, base=""):
     links = []
@@ -217,8 +220,7 @@ def build_home_page(posts):
     content = f"""<main class="container" id="main">
     <section class="hero">
       <div class="intro">
-        <h1>Hi, I’m <span>RChen<svg viewBox="0 0 220 16" preserveAspectRatio="none" aria-hidden="true">
-          <path fill="currentColor" d="M1 12Q75 -5 204 4Q232 8 207 10Q110 7 14 16Q0 16 1 12"/></svg></span>.</h1>
+        <h1>Hi, I’m <span>RChen{UNDERLINE}</span>.</h1>
         <p>I write about AI, language learning, and the little projects I build along the way.</p>
         <div class="hero-actions">
           <a class="button" href="posts.html">Browse posts {ARROW}</a>
@@ -255,14 +257,78 @@ def build_posts_page(posts):
     return build_page("Posts | RChen", "posts.html", content)
 
 
+def project_card(*, title, category, description, cover, repo, download_base, files, note):
+    title = escape(title)
+    options = "\n              ".join(
+        f'<a href="{download_base}/{filename}" download>{escape(platform)}'
+        f'<span>{Path(filename).suffix[1:].upper()} · {size} MB</span></a>'
+        for platform, filename, size in files
+    )
+    return f"""<article class="project">
+        <div>
+          <img src="assets/{cover}.svg" width="160" height="68" alt="">
+          <div class="post-meta">{escape(category)}<span>Windows &amp; macOS</span></div>
+          <h2>{title}</h2>
+          <p>{escape(description)}</p>
+        </div>
+        <div class="project-actions">
+          <details name="downloads">
+            <summary class="button" aria-label="Download {title}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+              </svg>
+              Download
+              <svg class="caret" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </summary>
+            <div class="download-list">
+              {options}
+              <small>{escape(note)}</small>
+            </div>
+          </details>
+          <a class="text-link" href="https://github.com/RChen-07/{repo}" target="_blank" rel="noopener" aria-label="GitHub repository for {title}">GitHub ↗</a>
+        </div>
+      </article>"""
+
+
 def build_fun_page():
-    content = f"""<main class="container feature" id="main">
-    <div>
-      <h1>Fun stuff</h1>
-      <p>I’m planning a collection of short browser games and small experiments you can try here.</p>
-      <a class="text-link" href="posts.html">Read the latest posts {ARROW}</a>
+    game = project_card(
+        title="The Lost Vault: Crownbearer",
+        category="Fantasy RPG",
+        description="Explore a kingdom, tame beasts, and decide which guardians to fight or befriend. "
+                    "Your promises shape the ending.",
+        cover="crownbearer",
+        repo="The_Lost_Vault-Crownbearer",
+        download_base="https://raw.githubusercontent.com/RChen-07/The_Lost_Vault-Crownbearer/main",
+        files=[
+            ("Windows 64-bit", "Crownbearer.exe", "22.5"),
+            ("macOS 11+", "Crownbearer-macOS.zip", "41.2"),
+        ],
+        note="The Mac download supports Apple silicon and Intel. Both downloads are unsigned.",
+    )
+    tool = project_card(
+        title="Auto Clicker & Typer",
+        category="Desktop tool",
+        description="Repeat clicks, follow a mouse path, or type a sequence of keys. "
+                    "Save your timing and shortcuts for next time.",
+        cover="auto-clicker",
+        repo="Auto_Clicker_and_Typer",
+        download_base="https://github.com/RChen-07/Auto_Clicker_and_Typer/releases/latest/download",
+        files=[
+            ("Windows x64", "AutoClicker-Windows-x64.exe", "40.8"),
+            ("Mac · Apple silicon", "AutoClicker-macOS-arm64.zip", "30.0"),
+            ("Mac · Intel", "AutoClicker-macOS-x64.zip", "32.7"),
+        ],
+        note="Requires Windows 10 (1809+) or 11, or macOS 13+. Windows may show an unknown "
+             "publisher warning. The Mac builds are not notarized.",
+    )
+    content = f"""<main class="container fun" id="main">
+    <h1>Fun <span>stuff{UNDERLINE}</span></h1>
+    <div class="project-grid">
+      {game}
+      {tool}
     </div>
-    <img class="feature-art" src="assets/workflow-clarification-agent-prompts.webp" width="880" height="440" alt="An orange cat watches the sunset from a desk.">
   </main>"""
     return build_page("Fun | RChen", "fun.html", content)
 

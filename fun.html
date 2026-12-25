@@ -29,15 +29,66 @@
       </button>
     </div>
   </header>
-  <main class="container feature" id="main">
-    <div>
-      <h1>Fun stuff</h1>
-      <p>I’m planning a collection of short browser games and small experiments you can try here.</p>
-      <a class="text-link" href="posts.html">Read the latest posts <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+  <main class="container fun" id="main">
+    <h1>Fun <span>stuff<svg viewBox="0 0 220 16" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="currentColor" d="M1 12Q75 -5 204 4Q232 8 207 10Q110 7 14 16Q0 16 1 12"/></svg></span></h1>
+    <div class="project-grid">
+      <article class="project">
+        <div>
+          <img src="assets/crownbearer.svg" width="160" height="68" alt="">
+          <div class="post-meta">Fantasy RPG<span>Windows &amp; macOS</span></div>
+          <h2>The Lost Vault: Crownbearer</h2>
+          <p>Explore a kingdom, tame beasts, and decide which guardians to fight or befriend. Your promises shape the ending.</p>
+        </div>
+        <div class="project-actions">
+          <details name="downloads">
+            <summary class="button" aria-label="Download The Lost Vault: Crownbearer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+              </svg>
+              Download
+              <svg class="caret" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </summary>
+            <div class="download-list">
+              <a href="https://raw.githubusercontent.com/RChen-07/The_Lost_Vault-Crownbearer/main/Crownbearer.exe" download>Windows 64-bit<span>EXE · 22.5 MB</span></a>
+              <a href="https://raw.githubusercontent.com/RChen-07/The_Lost_Vault-Crownbearer/main/Crownbearer-macOS.zip" download>macOS 11+<span>ZIP · 41.2 MB</span></a>
+              <small>The Mac download supports Apple silicon and Intel. Both downloads are unsigned.</small>
+            </div>
+          </details>
+          <a class="text-link" href="https://github.com/RChen-07/The_Lost_Vault-Crownbearer" target="_blank" rel="noopener" aria-label="GitHub repository for The Lost Vault: Crownbearer">GitHub ↗</a>
+        </div>
+      </article>
+      <article class="project">
+        <div>
+          <img src="assets/auto-clicker.svg" width="160" height="68" alt="">
+          <div class="post-meta">Desktop tool<span>Windows &amp; macOS</span></div>
+          <h2>Auto Clicker &amp; Typer</h2>
+          <p>Repeat clicks, follow a mouse path, or type a sequence of keys. Save your timing and shortcuts for next time.</p>
+        </div>
+        <div class="project-actions">
+          <details name="downloads">
+            <summary class="button" aria-label="Download Auto Clicker &amp; Typer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+              </svg>
+              Download
+              <svg class="caret" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </summary>
+            <div class="download-list">
+              <a href="https://github.com/RChen-07/Auto_Clicker_and_Typer/releases/latest/download/AutoClicker-Windows-x64.exe" download>Windows x64<span>EXE · 40.8 MB</span></a>
+              <a href="https://github.com/RChen-07/Auto_Clicker_and_Typer/releases/latest/download/AutoClicker-macOS-arm64.zip" download>Mac · Apple silicon<span>ZIP · 30.0 MB</span></a>
+              <a href="https://github.com/RChen-07/Auto_Clicker_and_Typer/releases/latest/download/AutoClicker-macOS-x64.zip" download>Mac · Intel<span>ZIP · 32.7 MB</span></a>
+              <small>Requires Windows 10 (1809+) or 11, or macOS 13+. Windows may show an unknown publisher warning. The Mac builds are not notarized.</small>
+            </div>
+          </details>
+          <a class="text-link" href="https://github.com/RChen-07/Auto_Clicker_and_Typer" target="_blank" rel="noopener" aria-label="GitHub repository for Auto Clicker &amp; Typer">GitHub ↗</a>
+        </div>
+      </article>
     </div>
-    <img class="feature-art" src="assets/workflow-clarification-agent-prompts.webp" width="880" height="440" alt="An orange cat watches the sunset from a desk.">
   </main>
   <footer class="container site-footer">
     <span>© RChen</span>

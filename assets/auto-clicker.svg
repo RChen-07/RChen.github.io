@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 68" shape-rendering="crispEdges">
+  <defs>
+    <path id="ac-star" d="M0-3h1v2h2v1h-2v2H0V0h-2v-1h2z"/>
+    <path id="ac-cursor" d="M0 0h3v3h3v3h3v3h3v3h3v3h3v3h3v2h-8v3h2v4h2v3h-4v2h-3v-4H8v-4H6v-1H5v2H3v2H0z"/>
+    <path id="ac-bush" d="M0 25V4h4V1h5v3h3v6h3V7h6v3h3v6h4v-3h5v4h3v4h5v4z"/>
+    <pattern id="ac-keys" width="5" height="3" patternUnits="userSpaceOnUse">
+      <path fill="#fff3cd" d="M0 0h4v2H0z"/>
+    </pattern>
+  </defs>
+  <path fill="#f5b27b" d="M0 0h160v68H0z"/>
+  <path fill="#ffcf90" d="M0 14h160v54H0z"/>
+  <path fill="#ffe5a8" d="M0 29h160v39H0z"/>
+  <path fill="#fff3ce" d="M0 17h8v-4h4V9h9v2h4v5h8v3H0zM113 23h8v-3h5v-4h6v-5h10v3h6v5h12v6h-47zM26 25h10v2H26zM150 8h10v2h-10z"/>
+  <path fill="#9bb778" d="M0 31h12v3h8v4h9v-4h7v-4h15v6h56v-5h9v3h8v3h9v-6h6v-4h10v4h11v28H0z"/>
+  <g fill="#357458"><use href="#ac-bush" y="27"/><use href="#ac-bush" transform="translate(160 23) scale(-1 1)"/></g>
+  <path fill="#21523f" d="M0 45h160v23H0z"/>
+  <path fill="#bd7245" d="M0 51h160v17H0z"/>
+  <path fill="#e7a663" d="M0 52h160v11H0z"/>
+  <path fill="#824c38" d="M0 64h160v1H0zM7 57h31v1H7zM119 61h34v1h-34zM42 53h72v4H42z"/>
+  <path fill="#243e33" d="M42 6h70v2h2v45h-2v2H42v-2h-2V8h2z"/>
+  <path fill="#ebc68b" d="M42 8h70v45H42z"/>
+  <path fill="#fff2ca" d="M42 8h70v6H42zM42 15h2v36h66v2H42z"/>
+  <path fill="#e7794e" d="M45 10h3v2h-3z"/>
+  <path fill="#e6aa42" d="M50 10h3v2h-3z"/>
+  <path fill="#528456" d="M55 10h3v2h-3z"/>
+  <path fill="#153d33" d="M44 15h66v36H44z"/>
+  <path fill="#256249" d="M46 17h62v32H46z"/>
+  <path fill="#41805b" d="M46 17h22v3h-4v4h-5v4h-5v4h-4v4h-4zM96 45h4v-4h4v-4h4v12H92v-2h4z"/>
+  <path fill="#ffda67" d="M71 18h2v5h-2zM62 28h6v2h-6zM65 21h2v2h2v2h-2v-2h-2zM78 22h2v2h-2v2h-2v-2h2z"/>
+  <use href="#ac-cursor" x="72" y="24" fill="#112f2c"/>
+  <path fill="#fff8db" d="M74 28h2v2h2v2h2v2h2v2h2v2h2v2h3v2h-6v5h2v4h2v2h-3v-2h-2v-4h-2v-3h-3v2h-3z"/>
+  <path fill="#513c2c" d="M49 56h56v2h3v3h2v3H44v-3h2v-3h3z"/>
+  <path fill="#bd885b" d="M49 57h56v2h2v3H47v-3h2z"/>
+  <path fill="url(#ac-keys)" d="M49 57h56v5H49z"/>
+  <path fill="#fff3cd" d="M68 60h18v2H68z"/>
+  <g fill="#fff5ad"><use href="#ac-star" x="56" y="40"/><use href="#ac-star" x="98" y="25"/><use href="#ac-star" x="124" y="10"/><use href="#ac-star" x="32" y="8"/></g>
+  <g fill="#183e31"><use href="#ac-bush" y="46"/><use href="#ac-bush" transform="translate(160 42) scale(-1 1)"/></g>
+  <path fill="#659655" d="M0 48h5v3h4v4H5v-2H0zM15 56h6v-2h4v4h-4v2h-6zM144 58h4v-5h6v5h-4v3h-6zM128 62h5v-3h4v4h-9z"/>
+</svg>

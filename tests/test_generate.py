@@ -128,6 +128,27 @@ class GenerateTests(unittest.TestCase):
             self.assertIn("<code>![literal](../image/demo.png)</code>", body)
             self.assertTrue((output_dir / "example-post" / "image" / "demo.png").exists())
 
+    def test_fun_page_includes_project_covers_and_downloads(self):
+        html = generate.build_fun_page()
+        self.assertNotIn("planning a collection of short browser games", html)
+        links = re.findall(r"""<a\b[^>]*\bhref=["']([^"']+)["']""", html)
+        game = "https://raw.githubusercontent.com/RChen-07/The_Lost_Vault-Crownbearer/main"
+        tool = "https://github.com/RChen-07/Auto_Clicker_and_Typer"
+        for url in (
+            "https://github.com/RChen-07/The_Lost_Vault-Crownbearer",
+            f"{game}/Crownbearer.exe",
+            f"{game}/Crownbearer-macOS.zip",
+            tool,
+            f"{tool}/releases/latest/download/AutoClicker-Windows-x64.exe",
+            f"{tool}/releases/latest/download/AutoClicker-macOS-arm64.zip",
+            f"{tool}/releases/latest/download/AutoClicker-macOS-x64.zip",
+        ):
+            self.assertIn(url, links)
+        images = re.findall(r"""<img\b[^>]*\bsrc=["']([^"']+)["']""", html)
+        for cover in ("assets/crownbearer.svg", "assets/auto-clicker.svg"):
+            self.assertIn(cover, images)
+            self.assertTrue((ROOT / cover).is_file(), cover)
+
     def test_main_writes_home_posts_fun_and_about_pages(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir)
