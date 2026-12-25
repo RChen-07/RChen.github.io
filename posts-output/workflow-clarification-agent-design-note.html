@@ -1,33 +1,61 @@
-<!DOCTYPE html>
-<html lang='en'>
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset='UTF-8' />
-  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-  <title>Workflow Clarification Agent Design Note</title>
-  <link rel='stylesheet' href='../style.css' />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workflow Clarification Agent Design Note | RChen</title>
+  <link rel="icon" href="../assets/cat.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <script src="../theme.js"></script>
 </head>
-<body>
-  <header class='site-header'>
-    <div class='container nav-bar'>
-      <a href='../index.html' class='brand'>My Blog</a>
-      <nav class='nav-links'><a href='../index.html'>Home</a><a href='../posts.html'>Posts</a><a href='../fun.html'>Fun</a><a href='../about.html'>About Me</a></nav>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="../index.html">
+        <img src="../assets/cat.svg" alt="" width="40" height="35">RChen
+      </a>
+      <nav aria-label="Main">
+        <a href="../index.html">Home</a>
+        <a href="../posts.html" aria-current="page">Posts</a>
+        <a href="../fun.html">Fun</a>
+        <a href="../about.html">About me</a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="moon" d="M20.7 13.3A9 9 0 0 1 10.6 3.2 9 9 0 1 0 20.7 13.3Z"/>
+          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+        </svg>
+      </button>
     </div>
   </header>
-  <main class='container' style='padding: 2rem 0 4rem;'>
-    <p class='eyebrow'>2026-08-07</p>
-    <h1>Workflow Clarification Agent Design Note</h1>
-    <article class='post-content'>
-      <h1>Background</h1>
-    <h2>A. Project Goal</h2>
+  <main class="container reader" id="main">
+    <a href="../posts.html" class="text-link back"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7"/></svg> All posts</a>
+    <article>
+      <header class="article-heading">
+        <h1>Workflow Clarification Agent Design Note</h1>
+        <div class="post-meta"><time datetime="2026-08-07">Aug 7, 2026</time><span>6 min read</span></div>
+      </header>
+      <div class="post-content">
+<h2>Background</h2>
+<h3>A. Project Goal</h3>
 <p>Build an agent that can discover and clarify to help users to iteratively refine an incomplete workflow description into a sufficiently complete natural language specification before workflow generation.</p>
-    <h2>B. Problem Statement</h2>
+<h3>B. Problem Statement</h3>
 <ul>
-<li>User inputs are often incomplete.</li>
-<li>LLM cannot reliably generate workflows from ambiguous requirements.</li>
-<li>Missing information should be identified before generation.</li>
+<li>
+<p>User inputs are often incomplete.</p>
+</li>
+<li>
+<p>LLM cannot reliably generate workflows from ambiguous requirements.</p>
+</li>
+<li>
+<p>Missing information should be identified before generation.</p>
+</li>
 </ul>
-<h1>Problem Definition</h1>
-    <h2>A. Scope</h2>
+<h2>Problem Definition</h2>
+<h3>A. Scope</h3>
 <p>✅ Workflow Clarification</p>
 <p>✅ Workflow Discovery</p>
 <p>❌ Workflow Implementation</p>
@@ -35,162 +63,298 @@
 <p>User input (User Requirement/specification):</p>
 <p>Natural language/Markdown/PDF/Image...</p>
 <p>Agent output:</p>
-<p>Complete Natural Language Workflow Description & Mermaid for visualisation</p>
-<h1>Overall Solution</h1>
+<p>Complete Natural Language Workflow Description &amp; Mermaid for visualisation</p>
+<h2>Overall Solution</h2>
 <p>Workflow: <a href="https://udify.app/chat/cdBjED5OxLB2XNrZ">https://udify.app/chat/cdBjED5OxLB2XNrZ</a></p>
 <p><img src="workflow-clarification-agent-design-note/image/1280X1280.PNG" alt="Workflow structure diagram" /></p>
-<p><img src="workflow-clarification-agent-design-note/image/搜狗截图20260807100255.png" alt="Clarification agent flow" /></p>
-<h1>Key Design Decisions</h1>
-    <h2>A. Clarification-first</h2>
-        <h3><strong>Why not discovery?</strong></h3>
+<p><img src="workflow-clarification-agent-design-note/image/%E6%90%9C%E7%8B%97%E6%88%AA%E5%9B%BE20260807100255.png" alt="Clarification agent flow" /></p>
+<h2>Key Design Decisions</h2>
+<h3>A. Clarification-first</h3>
+<h4><strong>Why not discovery?</strong></h4>
 <ul>
-<li>Most companies already have their own workflow requirements</li>
-<li>Discovery mode jumps straight into generating workflows, but when user input is vague, this leads to misclassification or irrelevant expansions. It risks producing incomplete or misleading workflows.</li>
-</ul>
-        <h3><strong>Why not workflow design?</strong></h3>
-<ul>
-<li>Workflow Design assumes the user has already provided sufficient context.</li>
-<li>Users often give fragmented or ambiguous descriptions.</li>
-<li>Starting design without clarification leaves gaps in roles, boundaries, or exceptions.</li>
-</ul>
-        <h3><strong>Final conclusion</strong></h3>
-<ul>
-<li>Clarification-first ensures the system collects the minimum task boundary (roles, domain, triggers) before moving forward.</li>
-<li>Guarantees that subsequent Discovery or Design steps are grounded and efficient.</li>
-</ul>
-    <h2>B. Completeness Verification</h2>
-        <h3><strong>How is completeness judged?</strong></h3>
-<ul>
-<li>Completeness is assessed through three layers:
-<ul>
-    <li>role perspective (covering core responsibilities)</li>
-    <li>structural completeness (closed-loop flow)</li>
-    <li>clarity (avoiding vague terms).</li>
-</ul>
-<li>A dual mechanism is used:
-<ul>
-    <li>Checklist (binary slot coverage)</li>
-    <li>Rubric (0–5 scoring)</li>
-</ul>
-</ul>
-        <h3><strong>Why this method?</strong></h3>
-<ul>
-<li>The Checklist ensures no essential elements are missing</li>
-<li>Rubric provides a graded quality measure</li>
-<li>Together, they allow the system to decide when a workflow is “Scope Enough” (≥4 points).</li>
-</ul>
-        <h3><strong>Limitations</strong></h3>
-<ul>
-<li>Rubric scoring depends on semantic interpretation, which can be subjective</li>
-<li>The Checklist covers only general slots and may miss domain-specific needs</li>
-<li>Complex industries may require additional human oversight or tailored metrics</li>
-</ul>
-    <h2>C. Scope Management</h2>
-        <h3><strong>Why not infinite clarification?</strong></h3>
-<ul>
-<li>Endless questioning leads to:
-<ul>
-    <li>user fatigue</li>
-    <li>wasted tokens</li>
-    <li>potential dead loops</li>
-</ul>
-<li>It undermines efficiency and usability.</li>
+<li>
+<p>Most companies already have their own workflow requirements</p>
+</li>
+<li>
+<p>Discovery mode jumps straight into generating workflows, but when user input is vague, this leads to misclassification or irrelevant expansions. It risks producing incomplete or misleading workflows.</p>
 </li>
 </ul>
-        <h3><strong>How is scope controlled now?</strong></h3>
+<h4><strong>Why not workflow design?</strong></h4>
 <ul>
-<li>Scope is managed through:
-<ul>
-    <li>Scope Enough thresholds (Rubric ≥4)</li>
-    <li>User confirmation</li>
-    <li>Unrestricted main process & restricted less important processes (basic tasks are limited to 5 or fewer, while more advanced tasks are limited to 10 or fewer)</li>
-</ul>
-</ul>
-    <h2>D. Output Format</h2>
-        <h3><strong>Why natural language (NL)?</strong></h3>
-<ul>
-<li>Intuitive</li>
-<li>Easy to read</li>
-<li>Align with user expectations</li>
-<li>Reduce cognitive load compared to technical schemas</li>
-<li>making workflows accessible for non-technical stakeholders</li>
-</ul>
-        <h3><strong>Why is Mermaid auxiliary?</strong></h3>
-<ul>
-<li>Mermaid diagrams can:
-<ul>
-    <li>provide structural visualization</li>
-    <li>help engineers validate closed loops or state transitions</li>
-    <li>serve as a secondary tool for verification and technical translation</li>
-</ul>
-<li>However, they are not the primary output because they are less user-friendly.</li>
+<li>
+<p>Workflow Design assumes the user has already provided sufficient context.</p>
+</li>
+<li>
+<p>Users often give fragmented or ambiguous descriptions.</p>
+</li>
+<li>
+<p>Starting design without clarification leaves gaps in roles, boundaries, or exceptions.</p>
 </li>
 </ul>
-        <h3>Why are boundary cases included?</h3>
+<h4><strong>Final conclusion</strong></h4>
 <ul>
-<li><strong>Ensure robustness</strong>: Boundary cases (business failure and technical exception) make workflows resilient by anticipating what can go wrong and defining clear fallback paths.</li>
-<li><strong>Prevent ambiguity</strong>: Explicitly listing failure scenarios avoids vague assumptions and ensures users know exactly how exceptions are handled.</li>
-<li><strong>Support compliance and risk management</strong>: Many industries (finance, healthcare, etc.) require documented exception handling to meet regulatory standards.</li>
-<li><strong>Improve user trust</strong>: Showing how failures are managed increases confidence that the workflow is reliable and complete.</li>
-<li><strong>Facilitate engineering implementation</strong>: Clear exception paths help developers translate workflows into systems with proper error handling and recovery mechanisms.</li>
+<li>
+<p>Clarification-first ensures the system collects the minimum task boundary (roles, domain, triggers) before moving forward.</p>
+</li>
+<li>
+<p>Guarantees that subsequent Discovery or Design steps are grounded and efficient.</p>
+</li>
 </ul>
-<h1>Validation</h1>
+<h3>B. Completeness Verification</h3>
+<h4><strong>How is completeness judged?</strong></h4>
+<ul>
+<li>
+<p>Completeness is assessed through three layers:</p>
+<ul>
+<li>
+<p>role perspective (covering core responsibilities)</p>
+</li>
+<li>
+<p>structural completeness (closed-loop flow)</p>
+</li>
+<li>
+<p>clarity (avoiding vague terms).</p>
+</li>
+</ul>
+</li>
+<li>
+<p>A dual mechanism is used:</p>
+<ul>
+<li>
+<p>Checklist (binary slot coverage)</p>
+</li>
+<li>
+<p>Rubric (0–5 scoring)</p>
+</li>
+</ul>
+</li>
+</ul>
+<h4><strong>Why this method?</strong></h4>
+<ul>
+<li>
+<p>The Checklist ensures no essential elements are missing</p>
+</li>
+<li>
+<p>Rubric provides a graded quality measure</p>
+</li>
+<li>
+<p>Together, they allow the system to decide when a workflow is “Scope Enough” (≥4 points).</p>
+</li>
+</ul>
+<h4><strong>Limitations</strong></h4>
+<ul>
+<li>
+<p>Rubric scoring depends on semantic interpretation, which can be subjective</p>
+</li>
+<li>
+<p>The Checklist covers only general slots and may miss domain-specific needs</p>
+</li>
+<li>
+<p>Complex industries may require additional human oversight or tailored metrics</p>
+</li>
+</ul>
+<h3>C. Scope Management</h3>
+<h4><strong>Why not infinite clarification?</strong></h4>
+<ul>
+<li>
+<p>Endless questioning leads to:</p>
+<ul>
+<li>
+<p>user fatigue</p>
+</li>
+<li>
+<p>wasted tokens</p>
+</li>
+<li>
+<p>potential dead loops</p>
+</li>
+</ul>
+</li>
+<li>
+<p>It undermines efficiency and usability.</p>
+</li>
+</ul>
+<h4><strong>How is scope controlled now?</strong></h4>
+<ul>
+<li>
+<p>Scope is managed through:</p>
+<ul>
+<li>
+<p>Scope Enough thresholds (Rubric ≥4)</p>
+</li>
+<li>
+<p>User confirmation</p>
+</li>
+<li>
+<p>Unrestricted main process &amp; restricted less important processes (basic tasks are limited to 5 or fewer, while more advanced tasks are limited to 10 or fewer)</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3>D. Output Format</h3>
+<h4><strong>Why natural language (NL)?</strong></h4>
+<ul>
+<li>
+<p>Intuitive</p>
+</li>
+<li>
+<p>Easy to read</p>
+</li>
+<li>
+<p>Align with user expectations</p>
+</li>
+<li>
+<p>Reduce cognitive load compared to technical schemas</p>
+</li>
+<li>
+<p>making workflows accessible for non-technical stakeholders</p>
+</li>
+</ul>
+<h4><strong>Why is Mermaid auxiliary?</strong></h4>
+<ul>
+<li>
+<p>Mermaid diagrams can:</p>
+<ul>
+<li>
+<p>provide structural visualization</p>
+</li>
+<li>
+<p>help engineers validate closed loops or state transitions</p>
+</li>
+<li>
+<p>serve as a secondary tool for verification and technical translation</p>
+</li>
+</ul>
+</li>
+<li>
+<p>However, they are not the primary output because they are less user-friendly.</p>
+</li>
+</ul>
+<h4>Why are boundary cases included?</h4>
+<ul>
+<li>
+<p><strong>Ensure robustness</strong>: Boundary cases (business failure and technical exception) make workflows resilient by anticipating what can go wrong and defining clear fallback paths.</p>
+</li>
+<li>
+<p><strong>Prevent ambiguity</strong>: Explicitly listing failure scenarios avoids vague assumptions and ensures users know exactly how exceptions are handled.</p>
+</li>
+<li>
+<p><strong>Support compliance and risk management</strong>: Many industries (finance, healthcare, etc.) require documented exception handling to meet regulatory standards.</p>
+</li>
+<li>
+<p><strong>Improve user trust</strong>: Showing how failures are managed increases confidence that the workflow is reliable and complete.</p>
+</li>
+<li>
+<p><strong>Facilitate engineering implementation</strong>: Clear exception paths help developers translate workflows into systems with proper error handling and recovery mechanisms.</p>
+</li>
+</ul>
+<h2>Validation</h2>
 <p>(所有clarification mode的最後都是用GLM-4.5-air來做最終總結）</p>
 <p><a href="https://ojpsj5r8udy5.jp.larksuite.com/wiki/CY36wrnIpiWMGVkkU4SjYNLhpx9">Summary of Clarification Mode Test Cases</a></p>
-<p>[Question] "用户确认" 这一项是作为充分条件还是必要条件？按理来说应该是必要不充分条件。如果信息不充分/不完整，但是用户说确认对应什么样的 agent 行为？Pass or Fail?</p>
-<p>---</p>
+<p>[Question] &quot;用户确认&quot; 这一项是作为充分条件还是必要条件？按理来说应该是必要不充分条件。如果信息不充分/不完整，但是用户说确认对应什么样的 agent 行为？Pass or Fail?</p>
+<hr />
 <p>[Question] 验收标准：session 1 的 NL output 作为 initial input 进入 session 2 可以直接得到 PASS 的结果。</p>
 <p>可以调研一下已有的实现（工业实现/学术论文），调研结果写一个 report/summary。</p>
 <p>Tips: 可以问问不同的 AI 现有的实现/研究，按照相关性排序。</p>
 <ul>
-<li>Level 0 - summary 给一个 overview report</li>
-<li>Level 1 - 区分哪些是已有的成果，哪些是 gap</li>
-<li>Level 2 - future direction/改进意见</li>
+<li>
+<p>Level 0 - summary 给一个 overview report</p>
+</li>
+<li>
+<p>Level 1 - 区分哪些是已有的成果，哪些是 gap</p>
+</li>
+<li>
+<p>Level 2 - future direction/改进意见</p>
+</li>
 </ul>
-<h1>Findings</h1>
-    <h2>A. What works well</h2>
+<h2>Findings</h2>
+<h3>A. What works well</h3>
 <ul>
-<li><strong>Clarification improves workflow quality</strong>: Clarification ensures that vague or incomplete user inputs are refined into actionable requirements, reducing misclassification and errors.</li>
-<li><strong>LLM can identify missing slots</strong>: The verification layer (Checklist + Rubric) helps the model detect gaps such as missing boundary cases or incomplete role responsibilities.</li>
-<li><strong>Natural language (NL) output is easier to review</strong>: Users can quickly scan and understand workflows in plain language, making it more accessible than technical schemas.</li>
-<li><strong>Boundary case handling strengthens robustness</strong>: Explicit inclusion of business failure and technical exception paths ensures workflows are resilient and realistic.</li>
-<li><strong>Scope control mechanisms prevent overload</strong>: Scope Enough thresholds and limited number of secondary processes help avoid infinite clarification loops and keep user interaction efficient.</li>
+<li>
+<p><strong>Clarification improves workflow quality</strong>: Clarification ensures that vague or incomplete user inputs are refined into actionable requirements, reducing misclassification and errors.</p>
+</li>
+<li>
+<p><strong>LLM can identify missing slots</strong>: The verification layer (Checklist + Rubric) helps the model detect gaps such as missing boundary cases or incomplete role responsibilities.</p>
+</li>
+<li>
+<p><strong>Natural language (NL) output is easier to review</strong>: Users can quickly scan and understand workflows in plain language, making it more accessible than technical schemas.</p>
+</li>
+<li>
+<p><strong>Boundary case handling strengthens robustness</strong>: Explicit inclusion of business failure and technical exception paths ensures workflows are resilient and realistic.</p>
+</li>
+<li>
+<p><strong>Scope control mechanisms prevent overload</strong>: Scope Enough thresholds and limited number of secondary processes help avoid infinite clarification loops and keep user interaction efficient.</p>
+</li>
 </ul>
-    <h2>B. Current Limitations</h2>
+<h3>B. Current Limitations</h3>
 <ul>
-<li><strong>Completeness definition is still heuristic</strong>: The current Checklist + Rubric approach relies on generalized slots and subjective scoring, which may not fully capture domain-specific completeness.</li>
-<li><strong>Scope explosion remains a risk</strong>: In complex workflows, secondary processes or external scenarios can expand uncontrollably if not carefully pruned.</li>
-<li><strong>Boundary case coverage is uneven</strong>: While internal failures are well captured, external or rare edge cases may be inconsistently handled.</li>
-<li><strong>Verification is partly subjective</strong>: Rubric scoring depends on semantic interpretation by the model, which introduces variability and potential bias.</li>
-<li><strong>Assumption handling may reduce transparency</strong>: When auto-filling defaults after clarification limits, users may not fully understand which parts were inferred versus explicitly provided.</li>
+<li>
+<p><strong>Completeness definition is still heuristic</strong>: The current Checklist + Rubric approach relies on generalized slots and subjective scoring, which may not fully capture domain-specific completeness.</p>
+</li>
+<li>
+<p><strong>Scope explosion remains a risk</strong>: In complex workflows, secondary processes or external scenarios can expand uncontrollably if not carefully pruned.</p>
+</li>
+<li>
+<p><strong>Boundary case coverage is uneven</strong>: While internal failures are well captured, external or rare edge cases may be inconsistently handled.</p>
+</li>
+<li>
+<p><strong>Verification is partly subjective</strong>: Rubric scoring depends on semantic interpretation by the model, which introduces variability and potential bias.</p>
+</li>
+<li>
+<p><strong>Assumption handling may reduce transparency</strong>: When auto-filling defaults after clarification limits, users may not fully understand which parts were inferred versus explicitly provided.</p>
+</li>
 </ul>
-<h1>Future Work</h1>
-    <h2>A. Completeness Definition</h2>
+<h2>Future Work</h2>
+<h3>A. Completeness Definition</h3>
 <ul>
-<li>Develop a more formalized and domain-specific definition of completeness beyond heuristic checklists.</li>
-<li>Introduce quantitative metrics (e.g. coverage ratios, risk-weighted scoring) to reduce subjectivity.</li>
-<li>Build industry-specific completeness libraries (finance, healthcare, education) to ensure workflows meet regulatory and operational standards.</li>
+<li>
+<p>Develop a more formalized and domain-specific definition of completeness beyond heuristic checklists.</p>
+</li>
+<li>
+<p>Introduce quantitative metrics (e.g. coverage ratios, risk-weighted scoring) to reduce subjectivity.</p>
+</li>
+<li>
+<p>Build industry-specific completeness libraries (finance, healthcare, education) to ensure workflows meet regulatory and operational standards.</p>
+</li>
 </ul>
-    <h2>B. Better Verification</h2>
+<h3>B. Better Verification</h3>
 <ul>
-<li>Enhance multi-layer verification by combining automated checks with domain ontologies.</li>
-<li>Integrate cross-model validation (multiple LLMs verifying each other) to reduce bias.</li>
-<li>Provide transparent evidence outputs for users, showing exactly which slots or boundary cases were missing.</li>
+<li>
+<p>Enhance multi-layer verification by combining automated checks with domain ontologies.</p>
+</li>
+<li>
+<p>Integrate cross-model validation (multiple LLMs verifying each other) to reduce bias.</p>
+</li>
+<li>
+<p>Provide transparent evidence outputs for users, showing exactly which slots or boundary cases were missing.</p>
+</li>
 </ul>
-    <h2>C. Scope-aware Clarification</h2>
+<h3>C. Scope-aware Clarification</h3>
 <ul>
-<li>Implement adaptive clarification depth: dynamically adjust the number of clarification turns based on user expertise and domain complexity.</li>
-<li>Introduce prioritization of clarification questions (critical vs optional) to minimize user fatigue.</li>
-<li>Explore reinforcement learning to optimize clarification strategies over time.</li>
+<li>
+<p>Implement adaptive clarification depth: dynamically adjust the number of clarification turns based on user expertise and domain complexity.</p>
+</li>
+<li>
+<p>Introduce prioritization of clarification questions (critical vs optional) to minimize user fatigue.</p>
+</li>
+<li>
+<p>Explore reinforcement learning to optimize clarification strategies over time.</p>
+</li>
 </ul>
-    <h2>D. Benchmark</h2>
+<h3>D. Benchmark</h3>
 <ul>
-<li>Establish standardized benchmarks for workflow generation quality, including completeness, clarity, and scope control.</li>
-<li>Compare across models and versions to track improvements.</li>
-<li>Collect user feedback systematically to refine benchmarks and align them with real-world expectations.</li>
+<li>
+<p>Establish standardized benchmarks for workflow generation quality, including completeness, clarity, and scope control.</p>
+</li>
+<li>
+<p>Compare across models and versions to track improvements.</p>
+</li>
+<li>
+<p>Collect user feedback systematically to refine benchmarks and align them with real-world expectations.</p>
+</li>
 </ul>
-<h1>Design Evolution</h1>
-<pre data-lang="Plain Text"><code class="language-Plain Text">Initial assumption
+<h2>Design Evolution</h2>
+<div class="code-block"><div class="code-label">Plain Text</div><div class="code-scroll" tabindex="0"><span class="line-numbers" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11</span><pre><code class="language-plain">Initial assumption
 ↓
 Discovery Mode
 ↓
@@ -200,10 +364,17 @@ Clarification Mode
 ↓
 Scope Management
 ↓
-Completeness_Definition_v2</code></pre>
-<h1>Appendix</h1>
+Completeness_Definition_v2
+</code></pre></div></div>
+<h2>Appendix</h2>
 <p><a href="https://ojpsj5r8udy5.jp.larksuite.com/wiki/C6N6wycBAi0HhEkONssjYDMcpPe?from=from_copylink">Workflow Clarification Agent Prompts</a></p>
+
+      </div>
     </article>
   </main>
+  <footer class="container site-footer">
+    <span>© RChen</span>
+    <a href="#top">Back to top <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a>
+  </footer>
 </body>
 </html>

@@ -1,32 +1,72 @@
-<!DOCTYPE html>
-<html lang='en'>
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset='UTF-8' />
-  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-  <title>Posts | My Blog</title>
-  <link rel='stylesheet' href='style.css' />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Posts | RChen</title>
+  <link rel="icon" href="assets/cat.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
-<body>
-  <header class='site-header'>
-    <div class='container nav-bar'>
-      <a href='index.html' class='brand'>My Blog</a>
-      <nav class='nav-links'><a href='index.html'>Home</a><a href='posts.html' class='active'>Posts</a><a href='fun.html'>Fun</a><a href='about.html'>About Me</a></nav>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="index.html">
+        <img src="assets/cat.svg" alt="" width="40" height="35">RChen
+      </a>
+      <nav aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="posts.html" aria-current="page">Posts</a>
+        <a href="fun.html">Fun</a>
+        <a href="about.html">About me</a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="moon" d="M20.7 13.3A9 9 0 0 1 10.6 3.2 9 9 0 1 0 20.7 13.3Z"/>
+          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+        </svg>
+      </button>
     </div>
   </header>
-  <main class='container' style='padding: 2rem 0 4rem;'>
-    <section class='posts-section'>
-      <div class='section-heading'>
-        <h2>All posts</h2>
-        <a class='text-link' href='index.html'>Back home</a>
-      </div>
-      <div class='post-grid'>
-        <article class='post-card'><h3>Ai As A Tool For Language Learning</h3><p>2026-09-08</p><a href='posts-output/ai-as-a-tool-for-language-learning.html'>Read more →</a></article>
-      <article class='post-card'><h3>Hello World</h3><p>2026-08-07</p><a href='posts-output/hello-world.html'>Read more →</a></article>
-      <article class='post-card'><h3>Test No Date</h3><p>2026-09-08</p><a href='posts-output/test-no-date.html'>Read more →</a></article>
-      <article class='post-card'><h3>Workflow Clarification Agent Design Note</h3><p>2026-08-07</p><a href='posts-output/workflow-clarification-agent-design-note.html'>Read more →</a></article>
-      <article class='post-card'><h3>Workflow Clarification Agent Prompts</h3><p>2026-09-08</p><a href='posts-output/workflow-clarification-agent-prompts.html'>Read more →</a></article>
-      </div>
-    </section>
+  <main class="container archive" id="main">
+    <h1>All posts</h1>
+    <ul class="post-list">
+      <li><a class="post-row" href="posts-output/ai-as-a-tool-for-language-learning.html">
+          <h2>AI as a tool for language learning</h2><div class="post-meta"><time datetime="2026-10-02">Oct 2, 2026</time><span>17 min read</span></div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </a></li>
+      <li><a class="post-row" href="posts-output/presentation.html">
+          <h2>Presentation</h2><div class="post-meta"><time datetime="2026-10-02">Oct 2, 2026</time><span>6 min read</span></div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </a></li>
+      <li><a class="post-row" href="posts-output/workflow-clarification-agent-prompts.html">
+          <h2>Workflow Clarification Agent Prompts</h2><div class="post-meta"><time datetime="2026-10-02">Oct 2, 2026</time><span>75 min read</span></div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </a></li>
+      <li><a class="post-row" href="posts-output/test-no-date.html">
+          <h2>Test Post Without Date</h2><div class="post-meta"><time datetime="2026-10-02">Oct 2, 2026</time><span>1 min read</span></div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </a></li>
+      <li><a class="post-row" href="posts-output/hello-world.html">
+          <h2>Hello World</h2><div class="post-meta"><time datetime="2026-08-07">Aug 7, 2026</time><span>1 min read</span></div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </a></li>
+      <li><a class="post-row" href="posts-output/workflow-clarification-agent-design-note.html">
+          <h2>Workflow Clarification Agent Design Note</h2><div class="post-meta"><time datetime="2026-08-07">Aug 7, 2026</time><span>6 min read</span></div><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </a></li>
+    </ul>
   </main>
+  <footer class="container site-footer">
+    <span>© RChen</span>
+    <a href="#top">Back to top <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a>
+  </footer>
 </body>
 </html>

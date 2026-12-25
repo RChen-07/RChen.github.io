@@ -1,12 +1,22 @@
-import html as html_module
+"""Build the blog from Markdown with python generate.py."""
+
+import math
 import re
 import shutil
+from datetime import date
+from html import escape
 from pathlib import Path
+from string import Template
+from urllib.parse import quote, unquote, urlsplit
+
+from markdown_it import MarkdownIt
+from markdown_it.renderer import RendererHTML
 
 ROOT = Path(__file__).resolve().parent
 POSTS_DIR = ROOT / "posts"
 OUTPUT_DIR = ROOT / "posts-output"
 INDEX_FILE = ROOT / "index.html"
+PAGE = Template((ROOT / "template.html").read_text(encoding="utf-8"))
 
 
 def parse_frontmatter(text: str):
@@ -20,425 +30,254 @@ def parse_frontmatter(text: str):
         if ":" in line:
             key, value = line.split(":", 1)
             frontmatter[key.strip()] = value.strip()
+    if not frontmatter:
+        return {}, text
     return frontmatter, parts[1]
-
-def add_date_if_missing(markdown: str, file_path: str):
-    frontmatter, content = parse_frontmatter(markdown)
-    if "date" not in frontmatter:
-        # Add current date to frontmatter while preserving existing frontmatter
-        from datetime import datetime
-        current_date = datetime.now().strftime("%Y-%m-%d")
-        
-        # Reconstruct frontmatter with date added, preserving original format
-        frontmatter_lines = []
-        frontmatter_lines.append("---")
-        
-        # Add existing frontmatter fields first
-        for key, value in frontmatter.items():
-            frontmatter_lines.append(f"{key}: {value}")
-        
-        # Add date field
-        frontmatter_lines.append(f"date: {current_date}")
-        frontmatter_lines.append("---")
-        
-        new_frontmatter = "\n".join(frontmatter_lines) + "\n" + content
-        return new_frontmatter
-    return markdown
-
-def should_add_date(file_path: str):
-    # Check if this is the first time generating the file
-    # For simplicity, we'll check if the file exists in posts-output
-    output_slug = slugify(Path(file_path).stem)
-    output_file = OUTPUT_DIR / f"{output_slug}.html"
-    return not output_file.exists()
 
 
 def slugify(text: str):
-    # Remove file extension if present
-    text = Path(text).stem
-    text = text.lower().strip()
-    text = re.sub(r"[^a-z0-9\s-]", "", text)
-    text = re.sub(r"[\s-]+", "-", text)
-    return text.strip("-")
+    text = re.sub(r"[^\w\s-]", "", text.lower())
+    return re.sub(r"[\s-]+", "-", text.replace("_", "")).strip("-")
 
 
-def render_inline(text: str):
-    text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", r'<img src="\2" alt="\1" />', text)
-    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
-    text = re.sub(r"(?<![\"'=])(https?://[^\s<>()]+)", r'<a href="\1">\1</a>', text)
-    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
-    text = re.sub(r"\*\*(.*?)\*\*", r"<strong>\1</strong>", text)
-    text = re.sub(r"\*(.*?)\*", r"<em>\1</em>", text)
-    return text
+def copy_post_image(url: str, source_path: Path, slug: str):
+    """Resolve local Markdown images, including exports with stale folder names."""
+    target = urlsplit(url)
+    if target.scheme or target.netloc or not target.path or target.path.startswith("/"):
+        return url
+
+    folder = source_path.parent
+    relative = Path(unquote(target.path))
+    if relative.is_absolute() or not relative.name:
+        return url
+
+    def candidates():
+        yield folder / relative
+        yield folder.parent / relative
+        yield from folder.rglob(relative.name)
+
+    for path in candidates():
+        image = path.resolve()
+        if image.is_relative_to(POSTS_DIR.resolve()) and image.is_file():
+            break
+    else:
+        return url
+
+    asset = image.relative_to(folder) if image.is_relative_to(folder) else Path(image.name)
+    destination = OUTPUT_DIR / slug / asset
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(image, destination)
+    return target._replace(path=quote(f"{slug}/{asset.as_posix()}")).geturl()
 
 
-def parse_table_row(line: str):
-    row = line.strip()
-    if row.startswith("|"):
-        row = row[1:]
-    if row.endswith("|"):
-        row = row[:-1]
-    return [cell.strip() for cell in row.split("|")]
+BARE_URL = re.compile(r"""(https?://[^\s<>()"‘’“”「」，。；！？]+(?<![.,!?:;']))""")
 
 
-def is_table_separator(line: str):
-    cells = parse_table_row(line)
-    return bool(cells) and all(re.match(r"^:?-{3,}:?$", cell) for cell in cells)
+class BlogRenderer(RendererHTML):
+    """Keep Markdown's block structure and customize the blog's presentation."""
+
+    def text(self, tokens, idx, options, env):
+        # Posts use <br> inside tables. Leave all other embedded HTML escaped.
+        text = tokens[idx].content
+        if "http" in text and not sum(t.nesting for t in tokens[:idx] if t.tag == "a"):
+            parts = [escape(part) for part in BARE_URL.split(text)]
+            for i in range(1, len(parts), 2):
+                parts[i] = f'<a href="{parts[i]}">{parts[i]}</a>'
+            rendered = "".join(parts)
+        else:
+            rendered = escape(text)
+        return re.sub(r"&lt;br\s*/?&gt;", "<br>", rendered, flags=re.IGNORECASE)
+
+    def image(self, tokens, idx, options, env):
+        if env.get("source"):
+            token = tokens[idx]
+            token.attrSet("src", copy_post_image(token.attrGet("src"), env["source"], env["slug"]))
+        return super().image(tokens, idx, options, env)
+
+    def table_open(self, tokens, idx, options, env):
+        return '<div class="table-wrap"><table>\n'
+
+    def table_close(self, tokens, idx, options, env):
+        return "</table></div>\n"
+
+    def fence(self, tokens, idx, options, env):
+        token = tokens[idx]
+        label = token.info.strip() or "Text"
+        language = escape(label.split()[0].lower())
+        # Separate the gutter so copying code preserves indentation and empty lines.
+        lines = token.content.removesuffix("\n").count("\n") + 1
+        numbers = "&#10;".join(map(str, range(1, lines + 1)))
+        # Keep meaningful trailing spaces even when editors trim generated files.
+        code = escape(token.content, quote=False)
+        code = re.sub(r"[ \t]$", lambda m: f"&#{ord(m[0])};", code, flags=re.MULTILINE)
+        return (
+            f'<div class="code-block"><div class="code-label">{escape(label)}</div>'
+            '<div class="code-scroll" tabindex="0">'
+            f'<span class="line-numbers" aria-hidden="true">{numbers}</span>'
+            f'<pre><code class="language-{language}">{code}</code></pre>'
+            '</div></div>\n'
+        )
+
+    code_block = fence
 
 
-def markdown_to_html(markdown: str):
-    normalized = markdown.replace("\r\n", "\n").strip()
-    lines = normalized.split("\n")
-    html_parts = []
-    paragraph_lines = []
-    list_stack = []
-    in_code_block = False
-    code_lang = ""
-    code_block_content = []
-
-    def flush_paragraph():
-        if paragraph_lines:
-            paragraph = " ".join(paragraph_lines).strip()
-            if paragraph:
-                html_parts.append(f"<p>{render_inline(paragraph)}</p>")
-            paragraph_lines.clear()
-
-    def close_current_item():
-        if list_stack and list_stack[-1]["item_open"]:
-            html_parts.append("</li>")
-            list_stack[-1]["item_open"] = False
-
-    def close_lists(level: int = 0):
-        close_current_item()
-        while len(list_stack) > level:
-            html_parts.append("</ul>")
-            list_stack.pop()
-
-    def open_list(level: int):
-        while len(list_stack) < level:
-            html_parts.append("<ul>")
-            list_stack.append({"item_open": False})
-
-    def set_list_level(level: int):
-        if len(list_stack) < level:
-            open_list(level)
-        elif len(list_stack) > level:
-            close_lists(level)
-
-    def heading_tag(level: int, text: str, indent: str = ""):
-        return f'{indent}<h{level}>{render_inline(text)}</h{level}>'
-
-    def next_non_empty(idx: int):
-        j = idx + 1
-        while j < len(lines):
-            if lines[j].strip():
-                return lines[j]
-            j += 1
-        return None
-
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        stripped = line.strip()
-
-        if stripped.startswith("```"):
-            flush_paragraph()
-            close_lists(0)
-            if not in_code_block:
-                in_code_block = True
-                code_lang = stripped[3:].strip() if stripped[3:].strip() else "text"
-                code_block_content = []
-            else:
-                in_code_block = False
-                code = "\n".join(code_block_content)
-                if code_lang:
-                    html_parts.append(f"<pre data-lang=\"{code_lang}\"><code class=\"language-{code_lang}\">{html_module.escape(code, quote=False)}</code></pre>")
-                else:
-                    html_parts.append(f"<pre data-lang=\"text\"><code>{html_module.escape(code, quote=False)}</code></pre>")
-                code_lang = ""
-                code_block_content = []
-            i += 1
-            continue
-
-        if in_code_block:
-            code_block_content.append(line)
-            i += 1
-            continue
-
-        if not stripped:
-            flush_paragraph()
-            next_line = next_non_empty(i)
-            if not next_line or not re.match(r"^\s*-\s+", next_line):
-                close_lists(0)
-            i += 1
-            continue
-
-        if stripped.startswith(">"):
-            flush_paragraph()
-            close_lists(0)
-            html_parts.append(f"<blockquote>{render_inline(stripped[1:].strip())}</blockquote>")
-            i += 1
-            continue
-
-        if "|" in stripped and i + 1 < len(lines) and is_table_separator(lines[i + 1]):
-            flush_paragraph()
-            close_lists(0)
-            headers = parse_table_row(line)
-            alignments = parse_table_row(lines[i + 1])
-            column_count = len(headers)
-            table_parts = ["<div class='table-wrap'><table>", "<thead><tr>"]
-            for index, header in enumerate(headers):
-                alignment = alignments[index] if index < len(alignments) else ""
-                align = "center" if alignment.startswith(":") and alignment.endswith(":") else "left" if alignment.startswith(":") or not alignment.endswith(":") else "right"
-                table_parts.append(f"<th style='text-align: {align};'>{render_inline(header)}</th>")
-            table_parts.append("</tr></thead><tbody>")
-            i += 2
-            while i < len(lines) and lines[i].strip() and "|" in lines[i]:
-                cells = parse_table_row(lines[i])
-                table_parts.append("<tr>")
-                for index in range(column_count):
-                    cell = cells[index] if index < len(cells) else ""
-                    alignment = alignments[index] if index < len(alignments) else ""
-                    align = "center" if alignment.startswith(":") and alignment.endswith(":") else "left" if alignment.startswith(":") or not alignment.endswith(":") else "right"
-                    table_parts.append(f"<td style='text-align: {align};'>{render_inline(cell)}</td>")
-                table_parts.append("</tr>")
-                i += 1
-            table_parts.extend(["</tbody></table></div>"])
-            html_parts.append("".join(table_parts))
-            continue
-
-        if stripped.startswith("### "):
-            flush_paragraph()
-            close_lists(0)
-            indent = "    " * 2  # 8 spaces for ### headings
-            html_parts.append(heading_tag(3, stripped[4:].strip(), indent))
-            i += 1
-            continue
-
-        if stripped.startswith("## "):
-            flush_paragraph()
-            close_lists(0)
-            indent = "    "  # 4 spaces for ## headings
-            html_parts.append(heading_tag(2, stripped[3:].strip(), indent))
-            i += 1
-            continue
-
-        if stripped.startswith("# "):
-            flush_paragraph()
-            close_lists(0)
-            html_parts.append(heading_tag(1, stripped[2:].strip()))
-            i += 1
-            continue
-
-        list_match = re.match(r"^(\s*)-\s+(.*)$", line)
-        if list_match:
-            flush_paragraph()
-            indent = list_match.group(1)
-            level = indent.count("    ") + 1  # Each level is 4 spaces
-            next_line = next_non_empty(i)
-            has_child = False
-            if next_line:
-                next_match = re.match(r"^(\s*)-\s+", next_line)
-                if next_match and len(next_match.group(1)) > len(indent):
-                    has_child = True
-
-            if len(list_stack) == level:
-                close_current_item()
-            set_list_level(level)
-
-            if has_child:
-                html_parts.append(f"{indent}<li>{render_inline(list_match.group(2).strip())}")
-                list_stack[-1]["item_open"] = True
-            else:
-                html_parts.append(f"{indent}<li>{render_inline(list_match.group(2).strip())}</li>")
-            i += 1
-            continue
-
-        paragraph_lines.append(stripped)
-        i += 1
-
-    flush_paragraph()
-    close_lists(0)
-    return "\n".join(html_parts)
+MARKDOWN = MarkdownIt("commonmark", {"html": False}, renderer_cls=BlogRenderer).enable("table")
 
 
-def build_nav(current_page: str = "", base_path: str = "."):
-    links = [
+def markdown_to_html(markdown: str, *, source=None, slug=None, title=None):
+    # Leading spaces and trailing newlines are significant in Markdown.
+    env = {"source": source, "slug": slug}
+    tokens = MARKDOWN.parse(markdown, env)
+    if title:
+        # The page already supplies the article title. Keep other sections intact.
+        if (
+            len(tokens) >= 3 and tokens[0].type == "heading_open" and tokens[0].tag == "h1"
+            and tokens[1].content.casefold() == title.casefold()
+        ):
+            tokens = tokens[3:]
+        if any(t.type == "heading_open" and t.tag == "h1" for t in tokens):
+            for token in tokens:
+                if token.type in ("heading_open", "heading_close"):
+                    token.tag = f"h{min(6, int(token.tag[1]) + 1)}"
+    return MARKDOWN.renderer.render(tokens, MARKDOWN.options, env)
+
+
+ARROW = """<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7"/></svg>"""
+
+GAMEPAD = """<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7.5 5.5h9c3 0 4.1 2.5 4.8 6.5l.7 4.4c.6 3.9-2.6 4.1-4.1 2.4L15.5 16h-7l-2.4 2.8C4.6 20.5 1.4 20.3 2 16.4l.7-4.4c.7-4 1.8-6.5 4.8-6.5Z"/>
+    <path d="M6 11h4m-2-2v4m7-1h.1m2.4-2h.1"/></svg>"""
+
+
+def build_page(title, current_page, content_html, base=""):
+    links = []
+    for label, href in [
         ("Home", "index.html"),
         ("Posts", "posts.html"),
         ("Fun", "fun.html"),
-        ("About Me", "about.html"),
-    ]
-    link_html = []
-    for label, href in links:
-        href_with_base = f"{base_path}/{href}" if base_path not in ("", ".") else href
-        active = " class='active'" if current_page == href else ""
-        link_html.append(f"<a href='{href_with_base}'{active}>{label}</a>")
-    return f"<nav class='nav-links'>{''.join(link_html)}</nav>"
+        ("About me", "about.html"),
+    ]:
+        active = ' aria-current="page"' if current_page == href else ""
+        links.append(f'<a href="{base}{href}"{active}>{label}</a>')
+    return PAGE.substitute(
+        title=escape(title), base=base, nav="\n        ".join(links), content=content_html
+    )
 
 
-def build_page(title: str, current_page: str, content_html: str):
-    return f"""<!DOCTYPE html>
-<html lang='en'>
-<head>
-  <meta charset='UTF-8' />
-  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-  <title>{title}</title>
-  <link rel='stylesheet' href='style.css' />
-</head>
-<body>
-  <header class='site-header'>
-    <div class='container nav-bar'>
-      <a href='index.html' class='brand'>My Blog</a>
-      {build_nav(current_page, '.')}
-    </div>
-  </header>
-  {content_html}
-</body>
-</html>"""
+def post_meta(post):
+    stamp = post["date"]
+    try:
+        day = date.fromisoformat(stamp)
+        display = f"{day:%b} {day.day}, {day.year}"
+    except ValueError:
+        display = stamp
+    return (
+        f'<div class="post-meta"><time datetime="{escape(stamp)}">{escape(display)}</time>'
+        f'<span>{post["minutes"]} min read</span></div>'
+    )
 
 
 def build_post_page(post, body_html):
-    content_html = f"""<main class='container' style='padding: 2rem 0 4rem;'>
-    <p class='eyebrow'>{post['date']}</p>
-    <h1>{post['title']}</h1>
-    <article class='post-content'>
-      {body_html}
+    title = escape(post["title"])
+    content = f"""<main class="container reader" id="main">
+    <a href="../posts.html" class="text-link back">{ARROW} All posts</a>
+    <article>
+      <header class="article-heading">
+        <h1>{title}</h1>
+        {post_meta(post)}
+      </header>
+      <div class="post-content">
+{body_html}
+      </div>
     </article>
   </main>"""
-    return f"""<!DOCTYPE html>
-<html lang='en'>
-<head>
-  <meta charset='UTF-8' />
-  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-  <title>{post['title']}</title>
-  <link rel='stylesheet' href='../style.css' />
-</head>
-<body>
-  <header class='site-header'>
-    <div class='container nav-bar'>
-      <a href='../index.html' class='brand'>My Blog</a>
-      {build_nav('', '..')}
-    </div>
-  </header>
-  {content_html}
-</body>
-</html>"""
+    return build_page(f'{post["title"]} | RChen', "posts.html", content, "../")
+
+
+def post_card(post):
+    slug = post["slug"]
+    if post["cover"]:
+        cover = f'<img src="assets/{slug}.webp" width="880" height="440" alt="">'
+    else:
+        cover = '<img class="placeholder" src="assets/cat.svg" width="80" height="70" alt="">'
+    return f"""<article class="post-card">
+          <a href="posts-output/{slug}.html">
+            <div class="cover">{cover}</div>
+            {post_meta(post)}
+            <h3>{escape(post['title'])}</h3>
+          </a>
+        </article>"""
 
 
 def build_home_page(posts):
-    cards = []
-    for post in posts[:3]:
-        cards.append(
-            f"<article class='post-card'><h3>{post['title']}</h3><p>{post['date']}</p><a href='posts-output/{post['slug']}.html'>Read more →</a></article>"
-        )
-    card_html = "\n      ".join(cards) if cards else "<p class='hero-text'>No posts yet. Check back soon.</p>"
-    content_html = f"""<main class='container' style='padding: 2rem 0 4rem;'>
-    <section class='hero'>
-      <div class='hero-content'>
-        <p class='eyebrow'>Developer • Writer • Builder</p>
-        <h1>Welcome to my corner of the web</h1>
-        <p class='hero-text'>I write notes, share ideas, and I’m building a home for small experiments, thoughtful posts, and playful mini games.</p>
-        <div class='hero-actions'>
-          <a class='button' href='posts.html'>Browse posts</a>
-          <a class='button secondary' href='fun.html'>See fun projects</a>
+    cards = "\n        ".join(post_card(post) for post in posts[:3]) or "<p>No posts yet.</p>"
+    content = f"""<main class="container" id="main">
+    <section class="hero">
+      <div class="intro">
+        <h1>Hi, I’m <span>RChen<svg viewBox="0 0 220 16" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="currentColor" d="M1 12Q75 -5 204 4Q232 8 207 10Q110 7 14 16Q0 16 1 12"/></svg></span>.</h1>
+        <p>I write about AI, language learning, and the little projects I build along the way.</p>
+        <div class="hero-actions">
+          <a class="button" href="posts.html">Browse posts {ARROW}</a>
+          <a class="button secondary" href="fun.html">{GAMEPAD} Fun stuff</a>
         </div>
       </div>
+      <img class="desk" src="assets/desk.webp" alt="An orange cat snoozes beside a vintage computer, books and a mug of coffee." width="1104" height="736" fetchpriority="high">
     </section>
-
-    <section class='posts-section'>
-      <div class='section-heading'>
+    <section class="latest">
+      <div class="section-heading">
         <h2>Latest posts</h2>
-        <a class='text-link' href='posts.html'>View all →</a>
+        <a class="text-link" href="posts.html">View all posts {ARROW}</a>
       </div>
-      <div class='post-grid'>
-        {card_html}
-      </div>
-    </section>
-
-    <section class='about-section'>
-      <div class='about-grid'>
-        <div class='about-card'>
-          <h2>What you can expect here</h2>
-          <p>I like turning ideas into tiny projects, documenting what I learn, and making space for things that feel light, useful, or just fun.</p>
-        </div>
-        <div class='about-card'>
-          <h3>Coming soon</h3>
-          <ul>
-            <li>More posts and notes</li>
-            <li>A growing collection of mini games</li>
-            <li>Small experiments and updates</li>
-          </ul>
-        </div>
+      <div class="post-grid">
+        {cards}
       </div>
     </section>
   </main>"""
-    return build_page("My Blog", "index.html", content_html)
+    return build_page("RChen | Personal blog", "index.html", content)
 
 
 def build_posts_page(posts):
-    cards = []
-    for post in posts:
-        cards.append(
-            f"<article class='post-card'><h3>{post['title']}</h3><p>{post['date']}</p><a href='posts-output/{post['slug']}.html'>Read more →</a></article>"
-        )
-    card_html = "\n      ".join(cards) if cards else "<p class='hero-text'>No posts yet.</p>"
-    content_html = f"""<main class='container' style='padding: 2rem 0 4rem;'>
-    <section class='posts-section'>
-      <div class='section-heading'>
-        <h2>All posts</h2>
-        <a class='text-link' href='index.html'>Back home</a>
-      </div>
-      <div class='post-grid'>
-        {card_html}
-      </div>
-    </section>
+    rows = "\n      ".join(
+        f"""<li><a class="post-row" href="posts-output/{post['slug']}.html">
+          <h2>{escape(post['title'])}</h2>{post_meta(post)}{ARROW}
+        </a></li>""" for post in posts
+    ) or "<li>No posts yet.</li>"
+    content = f"""<main class="container archive" id="main">
+    <h1>All posts</h1>
+    <ul class="post-list">
+      {rows}
+    </ul>
   </main>"""
-    return build_page("Posts | My Blog", "posts.html", content_html)
+    return build_page("Posts | RChen", "posts.html", content)
 
 
 def build_fun_page():
-    content_html = """<main class='container' style='padding: 2rem 0 4rem;'>
-    <section class='posts-section'>
-      <div class='section-heading'>
-        <h2>Fun & mini games</h2>
-        <a class='text-link' href='index.html'>Back home</a>
-      </div>
-      <div class='post-grid'>
-        <article class='post-card'>
-          <h3>Mini games coming soon</h3>
-          <p>I want to add small browser games here later, so this page is ready for them.</p>
-        </article>
-        <article class='post-card'>
-          <h3>What I’m planning</h3>
-          <p>Short interactive experiments, playful mechanics, and tiny challenges that are easy to try.</p>
-        </article>
-      </div>
-    </section>
+    content = f"""<main class="container feature" id="main">
+    <div>
+      <h1>Fun stuff</h1>
+      <p>I’m planning a collection of short browser games and small experiments you can try here.</p>
+      <a class="text-link" href="posts.html">Read the latest posts {ARROW}</a>
+    </div>
+    <img class="feature-art" src="assets/workflow-clarification-agent-prompts.webp" width="880" height="440" alt="An orange cat watches the sunset from a desk.">
   </main>"""
-    return build_page("Fun | My Blog", "fun.html", content_html)
+    return build_page("Fun | RChen", "fun.html", content)
 
 
 def build_about_page():
-    content_html = """<main class='container' style='padding: 2rem 0 4rem;'>
-    <section class='about-section'>
-      <div class='about-grid'>
-        <div class='about-card'>
-          <h2>About Me</h2>
-          <p>I’m a curious builder who enjoys writing, tinkering, and making little tools that feel useful or delightful. This site is a place for notes, projects, and a growing collection of playful ideas.</p>
-        </div>
-        <div class='about-card'>
-          <h3>Things I enjoy</h3>
-          <ul>
-            <li>Clear thinking and simple design</li>
-            <li>Small side projects and prototypes</li>
-            <li>Turning ideas into something people can try</li>
-          </ul>
-        </div>
-      </div>
-    </section>
+    content = f"""<main class="container feature" id="main">
+    <div>
+      <h1>About me</h1>
+      <p>I’m RChen. I like turning small ideas into tools people can try, then writing about what worked and what I’d change.</p>
+      <p>Recently I’ve been exploring how AI can help people learn Cantonese and how to get a clearer answer from a workflow assistant.</p>
+      <a class="text-link" href="posts.html">Browse posts {ARROW}</a>
+    </div>
+    <img class="desk" src="assets/desk.webp" width="1104" height="736" alt="A cat napping on a desk.">
   </main>"""
-    return build_page("About Me | My Blog", "about.html", content_html)
+    return build_page("About me | RChen", "about.html", content)
 
 
 def discover_posts(posts_dir: Path):
@@ -453,169 +292,72 @@ def discover_posts(posts_dir: Path):
     return discovered
 
 
-def rewrite_assets(markdown: str, source_path: Path, output_slug: str):
-    output_dir = OUTPUT_DIR / output_slug
-    output_dir.mkdir(parents=True, exist_ok=True)
-    source_dir = source_path.parent
-
-    def replace_image(match):
-        alt_text = match.group(1)
-        raw_target = match.group(2).strip()
-
-        if not raw_target or raw_target.startswith(("http://", "https://", "data:", "mailto:", "#")) or raw_target.startswith("/"):
-            return match.group(0)
-
-        target_path = raw_target.split("#", 1)[0].split("?", 1)[0]
-        if not target_path:
-            return match.group(0)
-
-        candidate_paths = []
-        normalized_target = Path(target_path)
-        for base in [source_dir, source_dir.parent]:
-            candidate_paths.append((base / normalized_target).resolve())
-
-        if normalized_target.name:
-            for match in source_dir.rglob(normalized_target.name):
-                if match.is_file():
-                    candidate_paths.append(match.resolve())
-
-        seen = set()
-        source_file = None
-        for candidate in candidate_paths:
-            if candidate in seen:
-                continue
-            seen.add(candidate)
-            if candidate.exists() and candidate.is_file():
-                source_file = candidate
-                break
-
-        if source_file is None:
-            return match.group(0)
-
-        try:
-            relative_target = source_file.relative_to(source_dir)
-        except ValueError:
-            relative_target = Path(source_file.name)
-
-        destination = output_dir / relative_target
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source_file, destination)
-        return f"![{alt_text}]({output_slug}/{relative_target.as_posix()})"
-
-    return re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", replace_image, markdown)
+def publication_date(metadata, output):
+    if metadata.get("date"):
+        return metadata["date"]
+    # Keep the first published date across builds, including pre-redesign pages.
+    if output.is_file():
+        match = re.search(
+            r"""(?:<time datetime="|<p class='eyebrow'>)(\d{4}-\d{2}-\d{2})""",
+            output.read_text(encoding="utf-8"),
+        )
+        if match:
+            return match[1]
+    return date.today().isoformat()
 
 
-def cleanup_orphaned_posts():
-    """Delete posts in output directory that no longer exist in source posts directory"""
-    if not OUTPUT_DIR.exists():
-        return
+def reading_minutes(body):
+    # Count Chinese characters separately from space-delimited words.
+    latin, characters = re.subn(r"[\u3400-\u9fff]", " ", body)
+    return max(1, math.ceil(characters / 400 + len(latin.split()) / 225))
 
-    # Get all slugs from posts directory
-    source_slugs = set()
-    print("Source posts directory contents:")
-    for entry in POSTS_DIR.iterdir():
-        if entry.is_file() and entry.suffix.lower() == ".md":
-            slug = slugify(entry.stem)
-            source_slugs.add(slug)
-            print(f"  - File: {entry.name} -> Slug: {slug}")
-        elif entry.is_dir():
-            markdown_files = list(entry.glob("*.md"))
-            if markdown_files:
-                slug = slugify(entry.name)
-                source_slugs.add(slug)
-                print(f"  - Directory: {entry.name} -> Slug: {slug}")
 
-    # Get all slugs from output directory (both HTML files and directories)
-    output_slugs = set()
-    print("\nOutput directory contents:")
-    for entry in OUTPUT_DIR.iterdir():
-        if entry.is_file() and entry.suffix.lower() == ".html":
-            slug = slugify(entry.stem)
-            output_slugs.add(slug)
-            print(f"  - File: {entry.name} -> Slug: {slug}")
-        elif entry.is_dir():
-            slug = slugify(entry.name)
-            output_slugs.add(slug)
-            print(f"  - Directory: {entry.name} -> Slug: {slug}")
+def cleanup_orphaned_posts(slugs):
+    for output in OUTPUT_DIR.glob("*.html"):
+        if output.is_file() and output.stem not in slugs and output.stem == slugify(output.stem):
+            output.unlink()
+            assets = OUTPUT_DIR / output.stem
+            if assets.is_dir():
+                shutil.rmtree(assets)
 
-    # Find orphaned slugs (in output but not in source)
-    orphaned_slugs = output_slugs - source_slugs
-    print(f"\nSource slugs: {sorted(source_slugs)}")
-    print(f"Output slugs: {sorted(output_slugs)}")
-    print(f"Orphaned slugs: {sorted(orphaned_slugs)}")
-
-    if orphaned_slugs:
-        print(f"\nCleaning up {len(orphaned_slugs)} orphaned posts...")
-        for slug in orphaned_slugs:
-            # Try both with and without .html extension
-            orphaned_path = OUTPUT_DIR / slug
-            orphaned_path_with_html = OUTPUT_DIR / f"{slug}.html"
-            
-            print(f"  - Checking: {orphaned_path} (exists: {orphaned_path.exists()}, is_file: {orphaned_path.is_file()}, is_dir: {orphaned_path.is_dir()})")
-            print(f"  - Checking: {orphaned_path_with_html} (exists: {orphaned_path_with_html.exists()}, is_file: {orphaned_path_with_html.is_file()}, is_dir: {orphaned_path_with_html.is_dir()})")
-            
-            if orphaned_path_with_html.exists() and orphaned_path_with_html.is_file():
-                try:
-                    orphaned_path_with_html.unlink()
-                    print(f"  - Deleted file: {orphaned_path_with_html.name}")
-                except Exception as e:
-                    print(f"  - ERROR deleting file {orphaned_path_with_html.name}: {e}")
-            elif orphaned_path.exists() and orphaned_path.is_file():
-                try:
-                    orphaned_path.unlink()
-                    print(f"  - Deleted file: {orphaned_path.name}")
-                except Exception as e:
-                    print(f"  - ERROR deleting file {orphaned_path.name}: {e}")
-            elif orphaned_path_with_html.exists() and orphaned_path_with_html.is_dir():
-                try:
-                    shutil.rmtree(orphaned_path_with_html)
-                    print(f"  - Deleted directory: {orphaned_path_with_html.name}")
-                except Exception as e:
-                    print(f"  - ERROR deleting directory {orphaned_path_with_html.name}: {e}")
-            elif orphaned_path.exists() and orphaned_path.is_dir():
-                try:
-                    shutil.rmtree(orphaned_path)
-                    print(f"  - Deleted directory: {orphaned_path.name}")
-                except Exception as e:
-                    print(f"  - ERROR deleting directory {orphaned_path.name}: {e}")
-        print("Cleanup complete.")
-    else:
-        print("No orphaned posts to clean up.")
-        
-    return orphaned_slugs  # Return the orphaned slugs for potential debugging or logging
 
 def main():
     OUTPUT_DIR.mkdir(exist_ok=True)
-    
-    # Clean up orphaned posts first
-    cleanup_orphaned_posts()
-    
+    sources = {}
+    for path, name in discover_posts(POSTS_DIR):
+        slug = slugify(name)
+        if not slug or slug in sources:
+            raise ValueError(f"Empty or duplicate post slug for {path}")
+        sources[slug] = (path, name)
+
     posts = []
+    for slug, (path, name) in sources.items():
+        metadata, body = parse_frontmatter(path.read_text(encoding="utf-8-sig"))
+        output = OUTPUT_DIR / f"{slug}.html"
+        title = metadata.get("title")
+        if not title:
+            heading = re.match(r"\n*#[ \t]+(.+)", body)
+            fallback = name.replace("-", " ").replace("_", " ")
+            title = heading[1].strip() if heading else (fallback.title() if fallback.islower() else fallback)
+        post = {
+            "title": title,
+            "date": publication_date(metadata, output),
+            "slug": slug,
+            "minutes": reading_minutes(body),
+            "cover": (ROOT / "assets" / f"{slug}.webp").is_file(),
+        }
+        body_html = markdown_to_html(body, source=path, slug=slug, title=title)
+        output.write_text(build_post_page(post, body_html), encoding="utf-8")
+        posts.append(post)
 
-    for source_path, source_name in discover_posts(POSTS_DIR):
-        markdown_content = source_path.read_text(encoding="utf-8")
-        frontmatter, body = parse_frontmatter(markdown_content)
-        title = frontmatter.get("title", source_name.replace("-", " ").replace("_", " ").title())
-        date = frontmatter.get("date", "")
-        
-        # Add date if missing (always add if missing, not just first time)
-        if not date:
-            markdown_content = add_date_if_missing(markdown_content, source_path)
-            frontmatter, body = parse_frontmatter(markdown_content)
-            date = frontmatter.get("date", "")
-        
-        slug = slugify(source_name)
-        body_markdown = rewrite_assets(body.strip(), source_path, slug)
-        body_html = markdown_to_html(body_markdown)
-        (OUTPUT_DIR / f"{slug}.html").write_text(build_post_page({"title": title, "date": date, "slug": slug}, body_html), encoding="utf-8")
-        posts.append({"title": title, "date": date, "slug": slug})
-
+    # Prefer illustrated entries when several posts share a publication date.
+    posts.sort(key=lambda post: (post["date"], post["cover"]), reverse=True)
     site_root = INDEX_FILE.parent
-    (site_root / "index.html").write_text(build_home_page(posts), encoding="utf-8")
+    INDEX_FILE.write_text(build_home_page(posts), encoding="utf-8")
     (site_root / "posts.html").write_text(build_posts_page(posts), encoding="utf-8")
     (site_root / "fun.html").write_text(build_fun_page(), encoding="utf-8")
     (site_root / "about.html").write_text(build_about_page(), encoding="utf-8")
-
+    cleanup_orphaned_posts(sources)
     print(f"Generated {len(posts)} posts")
 
 
